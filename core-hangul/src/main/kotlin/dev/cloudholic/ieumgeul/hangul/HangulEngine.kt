@@ -87,7 +87,14 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
                 trail = null
             }
             trail == null -> {
-                trail = jamo
+                if (jamo in HangulConstants.trailIndex) {
+                    trail = jamo
+                } else {
+                    commitText.append(renderComposing())
+                    lead = jamo
+                    medial = Medial.None
+                    trail = null
+                }
             }
             else -> {
                 val currentTrail = checkNotNull(trail)
@@ -167,9 +174,15 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
         when (release) {
             is FlickRelease.OnConsonant -> {
                 val target = release.jamo
+                requireKeyConsonant(target)
+
                 val nowMedial = medial
-                if (settings.jongseongFlickEnabled && trail == null && nowMedial is Medial.Vowel) {
-                    requireKeyConsonant(target)
+                if (
+                    settings.jongseongFlickEnabled &&
+                    trail == null &&
+                    nowMedial is Medial.Vowel &&
+                    target in HangulConstants.trailIndex
+                ) {
                     trail = target
                 }
             }
@@ -227,7 +240,7 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
         if (trail != null) {
             applyLiaison(commitText)
             medial = Medial.Vowel(jamo)
-        } else if (lead == null || medial == Medial.None) {
+        } else if (medial == Medial.None) {
             medial = Medial.Vowel(jamo)
         } else {
             commitText.append(renderComposing())
@@ -399,7 +412,7 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
         check(lead != null && medial is Medial.Vowel) { "Composing trail requires a lead and a vowel" }
         val vowel = (medial as Medial.Vowel).jamo
         val split = HangulConstants.TRAIL_SPLIT_OF[currentTrail]
-        commitText.append(HangulConstants.composeSyllable(lead as Char, vowel, null))
+        commitText.append(HangulConstants.composeSyllable(lead as Char, vowel, split?.first))
         lead = split?.second ?: currentTrail
         medial = Medial.None
         trail = null

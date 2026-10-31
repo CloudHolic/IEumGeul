@@ -19,7 +19,7 @@ internal object HangulConstants {
         "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ".mapIndexed { index, jamo -> jamo to index }.toMap()
 
     val trailIndex: Map<Char, Int> =
-        "ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ".mapIndexed { index, jamo -> jamo to index }.toMap()
+        "ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ".mapIndexed { index, jamo -> jamo to index + 1 }.toMap()
 
     /** Compose a precomposed syllable from compatibility jamo. */
     fun composeSyllable(lead: Char, vowel: Char, trail: Char?): Char {
