@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="keyboard_height">160dp</dimen>
+    <dimen name="keyboard_padding_horizontal">4dp</dimen>
+    <dimen name="keyboard_padding_vertical">6dp</dimen>
+    <dimen name="keyboard_main_row_height">58dp</dimen>
+    <dimen name="keyboard_utility_row_height">48dp</dimen>
+    <dimen name="key_inset">3dp</dimen>
+    <dimen name="key_corner_radius">8dp</dimen>
+    <dimen name="key_main_text_size">20sp</dimen>
+    <dimen name="key_utility_text_size">15sp</dimen>
+    <dimen name="key_compact_text_size">11sp</dimen>
+    <dimen name="key_sub_text_size">10sp</dimen>
+    <dimen name="flick_threshold_normal">18dp</dimen>
 </resources>

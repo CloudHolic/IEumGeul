@@ -1,4 +1,5 @@
 <resources>
-    <string name="app_name">IEumGeul</string>
+    <string name="app_name">이음글</string>
     <string name="subtype_label_generic">%s</string>
+    <string name="key_next_syllable">다음글\n입력 ↵</string>
 </resources>
