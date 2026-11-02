@@ -3,9 +3,6 @@ package dev.cloudholic.ieumgeul.ime
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
@@ -13,60 +10,22 @@ import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.VowelElement
+import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyAction
-import dev.cloudholic.ieumgeul.model.KeyRole
-import dev.cloudholic.ieumgeul.model.KeySpec
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
-import dev.cloudholic.ieumgeul.model.KeyboardLayouts
 
-/** Semantic input and stateless preview callbacks emitted by [KeyboardView]. */
-interface KeyboardInputListener {
-    fun onConsonantTap(jamo: Char, timestampMs: Long)
-    fun onConsonantFlick(jamo: Char, direction: GestureDirection, release: FlickRelease)
-    fun onVowelElementTap(element: VowelElement)
-    fun onIeuTap(timestampMs: Long)
-    fun onDirectVowelTap(jamo: Char)
-    fun onCommitLiteral(text: String)
-    fun onModeSwitchTap()
-    fun onModeSwitchFlick(direction: GestureDirection)
-    fun onReturnToBaseTap()
-    fun onEnterTap()
-    fun onBackspaceTap()
-    fun onHideKeyboardRequest()
 
-    fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
-    fun onPreviewConsonantFlick(
-        jamo: Char,
-        direction: GestureDirection,
-        release: FlickRelease,
-    ): String
-    fun onPreviewVowelElement(element: VowelElement): String
-    fun onPreviewIeuTap(timestampMs: Long): String
-    fun onPreviewDirectVowel(jamo: Char): String
-}
-
-/** Single-canvas keyboard renderer and touch-stroke tracker. */
+/** Keyboard host view coordinating [KeyGrid], [KeyboardRenderer], and touch strokes. */
 class KeyboardView(context: Context) : View(context) {
 
     companion object {
         private const val BACKSPACE_REPEAT_INITIAL_DELAY_MS = 450L
         private const val BACKSPACE_REPEAT_INTERVAL_MS = 60L
-        private val MODE_TOKENS = arrayOf("1", "A", "가", "★")
-        private const val ACTIVE_MODE_INDEX = 2
-        private val IEU_TOKENS = arrayOf("ㅣ", "ㅡ")
-        private val CHEONJIIN_COMPOUND_TOKENS = arrayOf("ㅣ", "·", "ㅡ")
     }
-
-    private class KeyCell(
-        val spec: KeySpec,
-        val isUtilityRow: Boolean,
-        val hitRect: RectF,
-        val drawRect: RectF
-    )
 
     var listener: KeyboardInputListener? = null
 
-    var layout: KeyboardLayout = KeyboardLayouts.cheonjiin6x3
+    var layout: KeyboardLayout = HangulLayouts.cheonjiin6x3
         set(value) {
             if (field != value) {
                 if (activePointerId != MotionEvent.INVALID_POINTER_ID) {
@@ -74,7 +33,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
 
                 field = value
-                rebuildCells(width)
+                grid.rebuild(value, width)
                 requestLayout()
                 invalidate()
             }
@@ -95,30 +54,9 @@ class KeyboardView(context: Context) : View(context) {
     private var composingActive = false
     private var bottomInsetPx = 0
 
-    private val padHorizontalPx = resources.getDimensionPixelSize(R.dimen.keyboard_padding_horizontal)
-    private val padVerticalPx = resources.getDimensionPixelSize(R.dimen.keyboard_padding_vertical)
-    private val mainRowHeightPx = resources.getDimensionPixelSize(R.dimen.keyboard_main_row_height)
-    private val utilityRowHeightPx = resources.getDimensionPixelSize(R.dimen.keyboard_utility_row_height)
-    private val keyInsetPx = resources.getDimension(R.dimen.key_inset)
-    private val keyCornerRadiusPx = resources.getDimension(R.dimen.key_corner_radius)
-    private val mainTextSizePx = resources.getDimension(R.dimen.key_main_text_size)
-    private val utilityTextSizePx = resources.getDimension(R.dimen.key_utility_text_size)
-    private val compactTextSizePx = resources.getDimension(R.dimen.key_compact_text_size)
-    private val subTextSizePx = resources.getDimension(R.dimen.key_sub_text_size)
     private val flickThresholdPx = resources.getDimension(R.dimen.flick_threshold_normal)
-    private val nextSyllableLabel = resources.getString(R.string.key_next_syllable)
-
-    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT
-    }
-    private val subLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.RIGHT
-        textSize = subTextSizePx
-    }
-
-    private val cells = ArrayList<KeyCell>(24)
+    private val grid = KeyGrid(context)
+    private val renderer = KeyboardRenderer(context)
     private val previewPopup = KeyPreviewPopup(context)
 
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
@@ -180,22 +118,18 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val contentHeight = padVerticalPx * 2 + mainRowHeightPx * layout.mainRows.size + utilityRowHeightPx
+        val contentHeight = grid.measureContentHeight(layout)
         val resolvedWidth = resolveSize(suggestedMinimumWidth, widthMeasureSpec)
         setMeasuredDimension(resolvedWidth, contentHeight + bottomInsetPx)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        rebuildCells(w)
+        grid.rebuild(layout, w)
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(palette.keyboardBackground)
-
-        for (i in cells.indices) {
-            drawCell(canvas, cells[i])
-        }
+        renderer.draw(canvas, grid.cells, palette, composingActive, startCell, targetHighlightCell)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -262,7 +196,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun startStroke(pointerId: Int, x: Float, y: Float, downTimeMs: Long) {
         removeCallbacks(backspaceRepeatRunnable)
 
-        val cell = findCellAt(x, y)
+        val cell = grid.findCellAt(x, y)
         activePointerId = pointerId
         startCell = cell
         targetHighlightCell = null
@@ -304,7 +238,7 @@ class KeyboardView(context: Context) : View(context) {
         }
 
         val nextHighlight = if (origin.spec.action is KeyAction.Consonant && lockedDirection != null) {
-            val hovered = findCellAt(x, y)
+            val hovered = grid.findCellAt(x, y)
             if (hovered != null && isValidFlickReleaseTarget(hovered, origin)) hovered else null
         } else {
             null
@@ -342,7 +276,7 @@ class KeyboardView(context: Context) : View(context) {
                 if (direction == null) {
                     listener?.onConsonantTap(action.jamo, eventTimeMs)
                 } else {
-                    val release = resolveFlickRelease(findCellAt(upX, upY), hadLeftStart)
+                    val release = resolveFlickRelease(grid.findCellAt(upX, upY), hadLeftStart)
                     listener?.onConsonantFlick(action.jamo, direction, release)
                 }
             }
@@ -379,7 +313,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
             }
             KeyAction.PunctuationFlick -> {
-                val symbol = punctuationSymbolFor(direction)
+                val symbol = KeyAction.PunctuationFlick.symbolFor(direction)
                 if (symbol != null) listener?.onCommitLiteral(symbol)
             }
             KeyAction.ReturnToBase -> {
@@ -442,13 +376,25 @@ class KeyboardView(context: Context) : View(context) {
         val direction = lockedDirection
         var anchorRect = origin.drawRect
         val content: PopupContent? = if (direction == null) {
-            resolvePressPopupContent(origin.spec.action, currentListener)
+            PopupContentResolver.resolvePress(
+                action = origin.spec.action,
+                previewMode = previewMode,
+                diagonalFlickEnabled = diagonalFlickEnabled,
+                strokeDownTimeMs = strokeDownTimeMs,
+                listener = currentListener,
+            )
         } else {
             if (origin.spec.action is KeyAction.Consonant) {
                 anchorRect = (targetHighlightCell ?: origin).drawRect
             }
 
-            resolveFlickPopupContent(origin.spec.action, direction, currentListener)
+            val release = resolveFlickRelease(targetHighlightCell, leftStartKey)
+            PopupContentResolver.resolveFlick(
+                action = origin.spec.action,
+                direction = direction,
+                release = release,
+                listener = currentListener,
+            )
         }
 
         if (content == null) {
@@ -456,121 +402,6 @@ class KeyboardView(context: Context) : View(context) {
         } else {
             previewPopup.show(this, anchorRect, content, palette)
         }
-    }
-
-    private fun resolvePressPopupContent(
-        action: KeyAction,
-        currentListener: KeyboardInputListener,
-    ): PopupContent? {
-        val showGuide = previewMode == PreviewMode.PREVIEW_AND_GUIDE
-        return when (action) {
-            is KeyAction.Consonant -> if (showGuide) {
-                val diagTop = if (diagonalFlickEnabled) "ㅡ" else null
-                val diagBottom = if (diagonalFlickEnabled) "ㅣ" else null
-                PopupContent.GuideGrid(
-                    arrayOf(
-                        diagTop, "ㅗ", diagTop,
-                        "ㅓ", action.jamo.toString(), "ㅏ",
-                        diagBottom, "ㅜ", diagBottom,
-                    ),
-                )
-            } else {
-                singleOrNull(currentListener.onPreviewConsonantTap(action.jamo, strokeDownTimeMs))
-            }
-            KeyAction.HangulIeuVowel -> if (showGuide) {
-                PopupContent.GuideGrid(
-                    arrayOf(
-                        "ㅢ", "ㅣ", "ㅢ",
-                        "ㅡ", "ㅣ", "ㅡ",
-                        "ㅢ", "ㅣ", "ㅢ",
-                    ),
-                )
-            } else {
-                singleOrNull(currentListener.onPreviewIeuTap(strokeDownTimeMs))
-            }
-            KeyAction.HangulCheonjiinCompound -> if (showGuide) {
-                PopupContent.GuideGrid(
-                    arrayOf(
-                        null, "ㅣ", null,
-                        "ㅡ", "·", "ㅡ",
-                        null, "ㅣ", null,
-                    ),
-                )
-            } else {
-                singleOrNull(currentListener.onPreviewVowelElement(VowelElement.DOT))
-            }
-            KeyAction.PunctuationFlick -> if (showGuide) {
-                PopupContent.GuideGrid(
-                    arrayOf(
-                        null, "!", null,
-                        ",", ".", "?",
-                        null, ".", null,
-                    ),
-                )
-            } else {
-                PopupContent.Single(".")
-            }
-            is KeyAction.VowelElementKey ->
-                singleOrNull(currentListener.onPreviewVowelElement(action.element))
-            is KeyAction.DirectVowel ->
-                singleOrNull(currentListener.onPreviewDirectVowel(action.jamo))
-            else -> null
-        }
-    }
-
-
-    private fun resolveFlickPopupContent(
-        action: KeyAction,
-        direction: GestureDirection,
-        currentListener: KeyboardInputListener,
-    ): PopupContent? = when (action) {
-        is KeyAction.Consonant -> {
-            val release = resolveFlickRelease(targetHighlightCell, leftStartKey)
-            singleOrNull(
-                currentListener.onPreviewConsonantFlick(action.jamo, direction, release),
-            )
-        }
-        KeyAction.HangulIeuVowel -> {
-            val text = when (direction) {
-                GestureDirection.UP,
-                GestureDirection.DOWN,
-                    -> currentListener.onPreviewVowelElement(VowelElement.I)
-                GestureDirection.LEFT,
-                GestureDirection.RIGHT,
-                    -> currentListener.onPreviewVowelElement(VowelElement.EU)
-                GestureDirection.UP_LEFT,
-                GestureDirection.UP_RIGHT,
-                GestureDirection.DOWN_LEFT,
-                GestureDirection.DOWN_RIGHT,
-                    -> currentListener.onPreviewDirectVowel('ㅢ')
-            }
-            singleOrNull(text)
-        }
-        KeyAction.HangulCheonjiinCompound -> {
-            val text = when (direction) {
-                GestureDirection.UP,
-                GestureDirection.DOWN,
-                    -> currentListener.onPreviewVowelElement(VowelElement.I)
-                GestureDirection.LEFT,
-                GestureDirection.RIGHT,
-                    -> currentListener.onPreviewVowelElement(VowelElement.EU)
-                else -> ""
-            }
-            singleOrNull(text)
-        }
-        KeyAction.PunctuationFlick -> punctuationSymbolFor(direction)?.let(PopupContent::Single)
-        else -> null
-    }
-
-    private fun singleOrNull(text: String): PopupContent.Single? =
-        if (text.isEmpty()) null else PopupContent.Single(text)
-
-    private fun punctuationSymbolFor(direction: GestureDirection?): String? = when (direction) {
-        null, GestureDirection.DOWN -> "."
-        GestureDirection.LEFT -> ","
-        GestureDirection.RIGHT -> "?"
-        GestureDirection.UP -> "!"
-        else -> null
     }
 
     private fun isValidFlickReleaseTarget(hovered: KeyCell, origin: KeyCell): Boolean =
@@ -596,214 +427,5 @@ class KeyboardView(context: Context) : View(context) {
             KeyAction.Enter -> FlickRelease.OnNextSyllableKey
             else -> FlickRelease.Neutral
         }
-    }
-
-    private fun findCellAt(x: Float, y: Float): KeyCell? {
-        for (i in cells.indices) {
-            val cell = cells[i]
-            if (cell.hitRect.contains(x, y)) return cell
-        }
-
-        return null
-    }
-
-    private fun rebuildCells(viewWidth: Int) {
-        cells.clear()
-
-        if (viewWidth <= 0) return
-
-        val usableWidth = (viewWidth - padHorizontalPx * 2).coerceAtLeast(1).toFloat()
-        val leftOrigin = padHorizontalPx.toFloat()
-        var currentTop = padVerticalPx.toFloat()
-
-        for (row in layout.mainRows) {
-            if (row.isEmpty()) continue
-
-            val cellWidth = usableWidth / row.size
-            val rowBottom = currentTop + mainRowHeightPx
-
-            for (col in row.indices) {
-                val cellLeft = leftOrigin + col * cellWidth
-                val cellRight = cellLeft + cellWidth
-                val hit = RectF(cellLeft, currentTop, cellRight, rowBottom)
-                val draw = RectF(
-                    cellLeft + keyInsetPx,
-                    currentTop + keyInsetPx,
-                    cellRight - keyInsetPx,
-                    rowBottom - keyInsetPx,
-                )
-
-                cells.add(KeyCell(row[col], isUtilityRow = false, hitRect = hit, drawRect = draw))
-            }
-
-            currentTop = rowBottom
-        }
-
-        val utility = layout.utilityRow
-        if (utility.isNotEmpty()) {
-            val cellWidth = usableWidth / utility.size
-            val rowBottom = currentTop + utilityRowHeightPx
-
-            for (col in utility.indices) {
-                val cellLeft = leftOrigin + col * cellWidth
-                val cellRight = cellLeft + cellWidth
-                val hit = RectF(cellLeft, currentTop, cellRight, rowBottom)
-                val draw = RectF(
-                    cellLeft + keyInsetPx,
-                    currentTop + keyInsetPx,
-                    cellRight - keyInsetPx,
-                    rowBottom - keyInsetPx,
-                )
-
-                cells.add(KeyCell(utility[col], isUtilityRow = true, hitRect = hit, drawRect=draw))
-            }
-        }
-    }
-
-    private fun drawCell(canvas: Canvas, cell: KeyCell) {
-        val spec = cell.spec
-        val isAccentEnter = composingActive && spec.action == KeyAction.Enter
-        val isPressed = cell === startCell || cell === targetHighlightCell
-
-        bgPaint.color = when {
-            isAccentEnter ->
-                if (isPressed) palette.accentKeyPressedBackground else palette.accentKeyBackground
-
-            spec.role == KeyRole.FUNCTION ->
-                if (isPressed) palette.functionKeyPressedBackground else palette.functionKeyBackground
-
-            else ->
-                if (isPressed) palette.charKeyPressedBackground else palette.charKeyBackground
-        }
-        canvas.drawRoundRect(cell.drawRect, keyCornerRadiusPx, keyCornerRadiusPx, bgPaint)
-
-        when (spec.action) {
-            KeyAction.ModeSwitch -> {
-                drawAccentedTokenRow(
-                    canvas = canvas,
-                    rect = cell.drawRect,
-                    tokens = MODE_TOKENS,
-                    activeIndex = ACTIVE_MODE_INDEX,
-                    textSizePx = compactTextSizePx,
-                    inactiveColor = palette.keySubText,
-                    gapRatio = 0.35f,
-                )
-                return
-            }
-
-            KeyAction.HangulIeuVowel -> {
-                drawAccentedTokenRow(
-                    canvas = canvas,
-                    rect = cell.drawRect,
-                    tokens = IEU_TOKENS,
-                    activeIndex = 0,
-                    textSizePx = mainTextSizePx,
-                    inactiveColor = palette.keyText,
-                    gapRatio = 0.12f,
-                )
-                drawSubLabel(canvas, spec.subLabel, cell.drawRect)
-                return
-            }
-
-            KeyAction.HangulCheonjiinCompound -> {
-                drawAccentedTokenRow(
-                    canvas = canvas,
-                    rect = cell.drawRect,
-                    tokens = CHEONJIIN_COMPOUND_TOKENS,
-                    activeIndex = 1,
-                    textSizePx = mainTextSizePx * 0.85f,
-                    inactiveColor = palette.keyText,
-                    gapRatio = 0.08f,
-                )
-                drawSubLabel(canvas, spec.subLabel, cell.drawRect)
-                return
-            }
-
-            else -> {}
-        }
-
-        val displayLabel = if (isAccentEnter) nextSyllableLabel else spec.label
-        labelPaint.color = if (isAccentEnter) palette.accentKeyText else palette.keyText
-        labelPaint.isFakeBoldText = isAccentEnter
-        labelPaint.textSize = when {
-            isAccentEnter -> compactTextSizePx
-            cell.isUtilityRow || spec.label.length >= 3 -> utilityTextSizePx
-            else -> mainTextSizePx
-        }
-        drawCenteredText(canvas, displayLabel, cell.drawRect)
-        drawSubLabel(canvas, spec.subLabel, cell.drawRect)
-    }
-
-    private fun drawSubLabel(canvas: Canvas, subLabel: String?, rect: RectF) {
-        if (subLabel == null) return
-
-        subLabelPaint.color = palette.keySubText
-        canvas.drawText(
-            subLabel,
-            rect.right - keyInsetPx * 2f,
-            rect.bottom - keyInsetPx * 1.5f - subLabelPaint.descent(),
-            subLabelPaint,
-        )
-    }
-
-    private fun drawCenteredText(canvas: Canvas, text: String, rect: RectF) {
-        val newlineIndex = text.indexOf('\n')
-        val cx = rect.centerX()
-
-        if (newlineIndex < 0) {
-            val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
-            canvas.drawText(text, cx, baseline, labelPaint)
-        } else {
-            val lineHeight = labelPaint.descent() - labelPaint.ascent()
-            val firstCenterY = rect.centerY() - lineHeight * 0.52f
-            val secondCenterY = rect.centerY() + lineHeight * 0.52f
-            val offset = (labelPaint.ascent() + labelPaint.descent()) * 0.5f
-
-            canvas.drawText(text, 0, newlineIndex, cx, firstCenterY - offset, labelPaint)
-            canvas.drawText(
-                text,
-                newlineIndex + 1,
-                text.length,
-                cx,
-                secondCenterY - offset,
-                labelPaint,
-            )
-        }
-    }
-
-    private fun drawAccentedTokenRow(
-        canvas: Canvas,
-        rect: RectF,
-        tokens: Array<String>,
-        activeIndex: Int,
-        textSizePx: Float,
-        inactiveColor: Int,
-        gapRatio: Float,
-    ) {
-        labelPaint.textSize = textSizePx
-        val gap = textSizePx * gapRatio
-        var totalWidth = gap * (tokens.size - 1)
-
-        for (i in tokens.indices) {
-            labelPaint.isFakeBoldText = i == activeIndex
-            totalWidth += labelPaint.measureText(tokens[i])
-        }
-        labelPaint.textAlign = Paint.Align.LEFT
-
-        var x = rect.centerX() - totalWidth * 0.5f
-        val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
-
-        for (i in tokens.indices) {
-            val active = i == activeIndex
-            labelPaint.isFakeBoldText = active
-            labelPaint.color = if (active) palette.accentHighlight else inactiveColor
-            val token = tokens[i]
-
-            canvas.drawText(token, x, baseline, labelPaint)
-            x += labelPaint.measureText(token) + gap
-        }
-
-        labelPaint.textAlign = Paint.Align.CENTER
-        labelPaint.isFakeBoldText = false
     }
 }

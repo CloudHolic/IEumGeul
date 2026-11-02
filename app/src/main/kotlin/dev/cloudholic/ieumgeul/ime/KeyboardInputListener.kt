@@ -1,0 +1,31 @@
+package dev.cloudholic.ieumgeul.ime
+
+import dev.cloudholic.ieumgeul.hangul.FlickRelease
+import dev.cloudholic.ieumgeul.hangul.GestureDirection
+import dev.cloudholic.ieumgeul.hangul.VowelElement
+
+/** Semantic input and stateless preview callbacks emitted by [KeyboardView]. */
+interface KeyboardInputListener {
+    fun onConsonantTap(jamo: Char, timestampMs: Long)
+    fun onConsonantFlick(jamo: Char, direction: GestureDirection, release: FlickRelease)
+    fun onVowelElementTap(element: VowelElement)
+    fun onIeuTap(timestampMs: Long)
+    fun onDirectVowelTap(jamo: Char)
+    fun onCommitLiteral(text: String)
+    fun onModeSwitchTap()
+    fun onModeSwitchFlick(direction: GestureDirection)
+    fun onReturnToBaseTap()
+    fun onEnterTap()
+    fun onBackspaceTap()
+    fun onHideKeyboardRequest()
+
+    fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
+    fun onPreviewConsonantFlick(
+        jamo: Char,
+        direction: GestureDirection,
+        release: FlickRelease,
+    ): String
+    fun onPreviewVowelElement(element: VowelElement): String
+    fun onPreviewIeuTap(timestampMs: Long): String
+    fun onPreviewDirectVowel(jamo: Char): String
+}

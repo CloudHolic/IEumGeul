@@ -1,0 +1,121 @@
+package dev.cloudholic.ieumgeul.ime
+
+import dev.cloudholic.ieumgeul.hangul.FlickRelease
+import dev.cloudholic.ieumgeul.hangul.GestureDirection
+import dev.cloudholic.ieumgeul.hangul.VowelElement
+import dev.cloudholic.ieumgeul.model.KeyAction
+
+/** Pure resolver mapping active keystrokes to [PopupContent] payloads. */
+internal object PopupContentResolver {
+
+    fun resolvePress(
+        action: KeyAction,
+        previewMode: PreviewMode,
+        diagonalFlickEnabled: Boolean,
+        strokeDownTimeMs: Long,
+        listener: KeyboardInputListener,
+    ): PopupContent? {
+        if (previewMode == PreviewMode.NONE) return null
+
+        val showGuide = previewMode == PreviewMode.PREVIEW_AND_GUIDE
+
+        return when (action) {
+            is KeyAction.Consonant -> if (showGuide) {
+                val diagTop = if (diagonalFlickEnabled) "ㅡ" else null
+                val diagBottom = if (diagonalFlickEnabled) "ㅣ" else null
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        diagTop, "ㅗ", diagTop,
+                        "ㅓ", action.jamo.toString(), "ㅏ",
+                        diagBottom, "ㅜ", diagBottom,
+                    ),
+                )
+            } else {
+                singleOrNull(listener.onPreviewConsonantTap(action.jamo, strokeDownTimeMs))
+            }
+            KeyAction.HangulIeuVowel -> if (showGuide) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        "ㅢ", "ㅣ", "ㅢ",
+                        "ㅡ", "ㅣ", "ㅡ",
+                        "ㅢ", "ㅣ", "ㅢ",
+                    ),
+                )
+            } else {
+                singleOrNull(listener.onPreviewIeuTap(strokeDownTimeMs))
+            }
+            KeyAction.HangulCheonjiinCompound -> if (showGuide) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, "ㅣ", null,
+                        "ㅡ", "·", "ㅡ",
+                        null, "ㅣ", null,
+                    ),
+                )
+            } else {
+                singleOrNull(listener.onPreviewVowelElement(VowelElement.DOT))
+            }
+            KeyAction.PunctuationFlick -> if (showGuide) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, "!", null,
+                        ",", ".", "?",
+                        null, ".", null,
+                    ),
+                )
+            } else {
+                PopupContent.Single(".")
+            }
+            is KeyAction.VowelElementKey ->
+                singleOrNull(listener.onPreviewVowelElement(action.element))
+            is KeyAction.DirectVowel ->
+                singleOrNull(listener.onPreviewDirectVowel(action.jamo))
+            else -> null
+        }
+    }
+
+    fun resolveFlick(
+        action: KeyAction,
+        direction: GestureDirection,
+        release: FlickRelease,
+        listener: KeyboardInputListener,
+    ): PopupContent? = when (action) {
+        is KeyAction.Consonant -> {
+            singleOrNull(listener.onPreviewConsonantFlick(action.jamo, direction, release))
+        }
+        KeyAction.HangulIeuVowel -> {
+            val text = when (direction) {
+                GestureDirection.UP,
+                GestureDirection.DOWN,
+                    -> listener.onPreviewVowelElement(VowelElement.I)
+                GestureDirection.LEFT,
+                GestureDirection.RIGHT,
+                    -> listener.onPreviewVowelElement(VowelElement.EU)
+                GestureDirection.UP_LEFT,
+                GestureDirection.UP_RIGHT,
+                GestureDirection.DOWN_LEFT,
+                GestureDirection.DOWN_RIGHT,
+                    -> listener.onPreviewDirectVowel('ㅢ')
+            }
+            singleOrNull(text)
+        }
+        KeyAction.HangulCheonjiinCompound -> {
+            val text = when (direction) {
+                GestureDirection.UP,
+                GestureDirection.DOWN,
+                    -> listener.onPreviewVowelElement(VowelElement.I)
+                GestureDirection.LEFT,
+                GestureDirection.RIGHT,
+                    -> listener.onPreviewVowelElement(VowelElement.EU)
+                else -> ""
+            }
+            singleOrNull(text)
+        }
+        KeyAction.PunctuationFlick ->
+            KeyAction.PunctuationFlick.symbolFor(direction)?.let(PopupContent::Single)
+        else -> null
+    }
+
+    private fun singleOrNull(text: String): PopupContent.Single? =
+        if (text.isEmpty()) null else PopupContent.Single(text)
+}

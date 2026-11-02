@@ -1,0 +1,215 @@
+package dev.cloudholic.ieumgeul.ime
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import dev.cloudholic.ieumgeul.R
+import dev.cloudholic.ieumgeul.model.KeyAction
+import dev.cloudholic.ieumgeul.model.KeyRole
+
+/** Stateless-per-frame Canvas renderer for the keyboard surface and keycaps. */
+internal class KeyboardRenderer(context: Context) {
+
+    companion object {
+        private val MODE_TOKENS = arrayOf("1", "A", "가", "★")
+        private const val ACTIVE_MODE_INDEX = 2
+        private val IEU_TOKENS = arrayOf("ㅣ", "ㅡ")
+        private val CHEONJIIN_COMPOUND_TOKENS = arrayOf("ㅣ", "·", "ㅡ")
+    }
+
+    private val keyInsetPx = context.resources.getDimension(R.dimen.key_inset)
+    private val keyCornerRadiusPx = context.resources.getDimension(R.dimen.key_corner_radius)
+    private val mainTextSizePx = context.resources.getDimension(R.dimen.key_main_text_size)
+    private val utilityTextSizePx = context.resources.getDimension(R.dimen.key_utility_text_size)
+    private val compactTextSizePx = context.resources.getDimension(R.dimen.key_compact_text_size)
+    private val subTextSizePx = context.resources.getDimension(R.dimen.key_sub_text_size)
+    private val nextSyllableLabel = context.resources.getString(R.string.key_next_syllable)
+
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT
+    }
+    private val subLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.RIGHT
+        textSize = subTextSizePx
+    }
+
+    fun draw(
+        canvas: Canvas,
+        cells: List<KeyCell>,
+        palette: KeyboardPalette,
+        composingActive: Boolean,
+        startCell: KeyCell?,
+        targetHighlightCell: KeyCell?,
+    ) {
+        canvas.drawColor(palette.keyboardBackground)
+        for (i in cells.indices) {
+            drawCell(canvas, cells[i], palette, composingActive, startCell, targetHighlightCell)
+        }
+    }
+
+    private fun drawCell(
+        canvas: Canvas,
+        cell: KeyCell,
+        palette: KeyboardPalette,
+        composingActive: Boolean,
+        startCell: KeyCell?,
+        targetHighlightCell: KeyCell?,
+    ) {
+        val spec = cell.spec
+        val isAccentEnter = composingActive && spec.action == KeyAction.Enter
+        val isPressed = cell === startCell || cell === targetHighlightCell
+
+        bgPaint.color = when {
+            isAccentEnter ->
+                if (isPressed) palette.accentKeyPressedBackground else palette.accentKeyBackground
+            spec.role == KeyRole.FUNCTION ->
+                if (isPressed) palette.functionKeyPressedBackground else palette.functionKeyBackground
+            else ->
+                if (isPressed) palette.charKeyPressedBackground else palette.charKeyBackground
+        }
+        canvas.drawRoundRect(cell.drawRect, keyCornerRadiusPx, keyCornerRadiusPx, bgPaint)
+
+        when (spec.action) {
+            KeyAction.ModeSwitch -> {
+                drawAccentedTokenRow(
+                    canvas = canvas,
+                    rect = cell.drawRect,
+                    tokens = MODE_TOKENS,
+                    activeIndex = ACTIVE_MODE_INDEX,
+                    textSizePx = compactTextSizePx,
+                    accentColor = palette.accentHighlight,
+                    inactiveColor = palette.keySubText,
+                    gapRatio = 0.35f,
+                )
+                return
+            }
+
+            KeyAction.HangulIeuVowel -> {
+                drawAccentedTokenRow(
+                    canvas = canvas,
+                    rect = cell.drawRect,
+                    tokens = IEU_TOKENS,
+                    activeIndex = 0,
+                    textSizePx = mainTextSizePx,
+                    accentColor = palette.accentHighlight,
+                    inactiveColor = palette.keyText,
+                    gapRatio = 0.12f,
+                )
+                drawSubLabel(canvas, spec.subLabel, cell.drawRect, palette)
+                return
+            }
+
+            KeyAction.HangulCheonjiinCompound -> {
+                drawAccentedTokenRow(
+                    canvas = canvas,
+                    rect = cell.drawRect,
+                    tokens = CHEONJIIN_COMPOUND_TOKENS,
+                    activeIndex = 1,
+                    textSizePx = mainTextSizePx * 0.85f,
+                    accentColor = palette.accentHighlight,
+                    inactiveColor = palette.keyText,
+                    gapRatio = 0.08f,
+                )
+                drawSubLabel(canvas, spec.subLabel, cell.drawRect, palette)
+                return
+            }
+
+            else -> {}
+        }
+
+        val displayLabel = if (isAccentEnter) nextSyllableLabel else spec.label
+        labelPaint.color = if (isAccentEnter) palette.accentKeyText else palette.keyText
+        labelPaint.isFakeBoldText = isAccentEnter
+        labelPaint.textSize = when {
+            isAccentEnter -> compactTextSizePx
+            cell.isUtilityRow || spec.label.length >= 3 -> utilityTextSizePx
+            else -> mainTextSizePx
+        }
+
+        drawCenteredText(canvas, displayLabel, cell.drawRect)
+        drawSubLabel(canvas, spec.subLabel, cell.drawRect, palette)
+    }
+
+    private fun drawSubLabel(
+        canvas: Canvas,
+        subLabel: String?,
+        rect: RectF,
+        palette: KeyboardPalette,
+    ) {
+        if (subLabel == null) return
+
+        subLabelPaint.color = palette.keySubText
+        canvas.drawText(
+            subLabel,
+            rect.right - keyInsetPx * 2f,
+            rect.bottom - keyInsetPx * 1.5f - subLabelPaint.descent(),
+            subLabelPaint,
+        )
+    }
+
+    private fun drawCenteredText(canvas: Canvas, text: String, rect: RectF) {
+        val newlineIndex = text.indexOf('\n')
+        val cx = rect.centerX()
+
+        if (newlineIndex < 0) {
+            val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+            canvas.drawText(text, cx, baseline, labelPaint)
+        } else {
+            val lineHeight = labelPaint.descent() - labelPaint.ascent()
+            val firstCenterY = rect.centerY() - lineHeight * 0.52f
+            val secondCenterY = rect.centerY() + lineHeight * 0.52f
+            val offset = (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+
+            canvas.drawText(text, 0, newlineIndex, cx, firstCenterY - offset, labelPaint)
+            canvas.drawText(
+                text,
+                newlineIndex + 1,
+                text.length,
+                cx,
+                secondCenterY - offset,
+                labelPaint,
+            )
+        }
+    }
+
+    private fun drawAccentedTokenRow(
+        canvas: Canvas,
+        rect: RectF,
+        tokens: Array<String>,
+        activeIndex: Int,
+        textSizePx: Float,
+        accentColor: Int,
+        inactiveColor: Int,
+        gapRatio: Float,
+    ) {
+        labelPaint.textSize = textSizePx
+        val gap = textSizePx * gapRatio
+        var totalWidth = gap * (tokens.size - 1)
+
+        for (i in tokens.indices) {
+            labelPaint.isFakeBoldText = i == activeIndex
+            totalWidth += labelPaint.measureText(tokens[i])
+        }
+        labelPaint.textAlign = Paint.Align.LEFT
+
+        var x = rect.centerX() - totalWidth * 0.5f
+        val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+
+        for (i in tokens.indices) {
+            val active = i == activeIndex
+            labelPaint.isFakeBoldText = active
+            labelPaint.color = if (active) accentColor else inactiveColor
+            val token = tokens[i]
+
+            canvas.drawText(token, x, baseline, labelPaint)
+            x += labelPaint.measureText(token) + gap
+        }
+
+        labelPaint.textAlign = Paint.Align.CENTER
+        labelPaint.isFakeBoldText = false
+    }
+}

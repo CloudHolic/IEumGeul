@@ -1,0 +1,162 @@
+package dev.cloudholic.ieumgeul.model
+
+import dev.cloudholic.ieumgeul.hangul.VowelElement
+
+internal val defaultUtilityRow: List<KeySpec> = listOf(
+    KeySpec(label = "≡", role = KeyRole.FUNCTION, action = KeyAction.Menu),
+    KeySpec(label = "가", role = KeyRole.FUNCTION, action = KeyAction.ModeSwitch),
+    KeySpec(label = "␣", role = KeyRole.FUNCTION, action = KeyAction.Space),
+    KeySpec(label = "↵", role = KeyRole.FUNCTION, action = KeyAction.Enter),
+    KeySpec(label = "⌫", role = KeyRole.FUNCTION, action = KeyAction.Backspace),
+)
+
+/** Portrait non-QWERTY Hangul and vowel-only keyboard layouts. */
+object HangulLayouts {
+
+    val cheonjiin6x3: KeyboardLayout = KeyboardLayout(
+        mainRows = listOf(
+            listOf(
+                consonant('ㄱ', "^^"),
+                consonant('ㄴ', "1"),
+                consonant('ㄷ', "2"),
+                consonant('ㄹ', "3"),
+                consonant('ㅁ', "사용자"),
+                vowelElement("ㅣ", VowelElement.I),
+            ),
+            listOf(
+                consonant('ㅂ', "ㅠㅠ"),
+                consonant('ㅅ', "4"),
+                consonant('ㅇ', "5"),
+                consonant('ㅈ', "6"),
+                consonant('ㅊ', "~"),
+                vowelElement("·", VowelElement.DOT),
+            ),
+            listOf(
+                consonant('ㅋ', "♥"),
+                consonant('ㅌ', "7"),
+                consonant('ㅍ', "8"),
+                consonant('ㅎ', "9"),
+                KeySpec(label = ".,?!", subLabel = "0", action = KeyAction.PunctuationFlick),
+                vowelElement("ㅡ", VowelElement.EU),
+            ),
+        ),
+        utilityRow = defaultUtilityRow,
+    )
+
+    val hangulVowelOnly5x3: KeyboardLayout = KeyboardLayout(
+        mainRows = listOf(
+            listOf(
+                directVowel('ㅏ'),
+                directVowel('ㅑ'),
+                directVowel('ㅐ'),
+                directVowel('ㅒ'),
+                directVowel('ㅣ'),
+            ),
+            listOf(
+                directVowel('ㅓ'),
+                directVowel('ㅕ'),
+                directVowel('ㅔ'),
+                directVowel('ㅖ'),
+                directVowel('ㅡ'),
+            ),
+            listOf(
+                directVowel('ㅗ'),
+                directVowel('ㅛ'),
+                directVowel('ㅜ'),
+                directVowel('ㅠ'),
+                KeySpec(label = "↺", role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase),
+            ),
+        ),
+        utilityRow = defaultUtilityRow,
+    )
+
+    private val ganada5x3Ieu: KeyboardLayout = buildGanada5x3(cheonjiinVowelKey = false)
+    private val ganada5x3Cheonjiin: KeyboardLayout = buildGanada5x3(cheonjiinVowelKey = true)
+    private val qwertyCompact5x3Ieu: KeyboardLayout = buildQwertyCompact5x3(cheonjiinVowelKey = false)
+    private val qwertyCompact5x3Cheonjiin: KeyboardLayout = buildQwertyCompact5x3(cheonjiinVowelKey = true)
+
+    fun ganada5x3(cheonjiinVowelKey: Boolean = false): KeyboardLayout =
+        if (cheonjiinVowelKey) ganada5x3Cheonjiin else ganada5x3Ieu
+
+    fun qwertyCompact5x3(cheonjiinVowelKey: Boolean = false): KeyboardLayout =
+        if (cheonjiinVowelKey) qwertyCompact5x3Cheonjiin else qwertyCompact5x3Ieu
+
+    fun consonantLayout(
+        variant: PortraitHangulVariant,
+        cheonjiinVowelKey: Boolean = false,
+    ): KeyboardLayout = when (variant) {
+        PortraitHangulVariant.CHEONJIIN -> cheonjiin6x3
+        PortraitHangulVariant.GANADA -> ganada5x3(cheonjiinVowelKey)
+        PortraitHangulVariant.QWERTY_COMPACT -> qwertyCompact5x3(cheonjiinVowelKey)
+    }
+
+    private fun buildGanada5x3(cheonjiinVowelKey: Boolean): KeyboardLayout = KeyboardLayout(
+        mainRows = listOf(
+            listOf(
+                consonant('ㄱ', "^^"),
+                consonant('ㄴ', "1"),
+                consonant('ㄷ', "2"),
+                consonant('ㄹ', "3"),
+                consonant('ㅁ', "사용자"),
+            ),
+            listOf(
+                consonant('ㅂ', "ㅠㅠ"),
+                consonant('ㅅ', "4"),
+                compactVowelKey(cheonjiinVowelKey, subLabel = "5"),
+                consonant('ㅇ', "6"),
+                consonant('ㅈ', "~"),
+            ),
+            listOf(
+                consonant('ㅊ', "♥"),
+                consonant('ㅋ', "7"),
+                consonant('ㅌ', "8"),
+                consonant('ㅍ', "9"),
+                consonant('ㅎ', "0"),
+            ),
+        ),
+        utilityRow = defaultUtilityRow,
+    )
+
+    private fun buildQwertyCompact5x3(cheonjiinVowelKey: Boolean): KeyboardLayout = KeyboardLayout(
+        mainRows = listOf(
+            listOf(
+                consonant('ㅂ', "^^"),
+                consonant('ㅈ', "1"),
+                consonant('ㄷ', "2"),
+                consonant('ㄱ', "3"),
+                consonant('ㅅ', "사용자"),
+            ),
+            listOf(
+                consonant('ㅁ', "ㅠㅠ"),
+                consonant('ㄴ', "4"),
+                consonant('ㅇ', "5"),
+                consonant('ㄹ', "6"),
+                consonant('ㅎ', "~"),
+            ),
+            listOf(
+                consonant('ㅋ', "♥"),
+                consonant('ㅌ', "7"),
+                consonant('ㅊ', "8"),
+                consonant('ㅍ', "9"),
+                compactVowelKey(cheonjiinVowelKey, subLabel = "0"),
+            ),
+        ),
+        utilityRow = defaultUtilityRow,
+    )
+
+    private fun consonant(jamo: Char, subLabel: String): KeySpec =
+        KeySpec(label = jamo.toString(), subLabel = subLabel, action = KeyAction.Consonant(jamo))
+
+    private fun vowelElement(label: String, element: VowelElement): KeySpec =
+        KeySpec(label = label, action = KeyAction.VowelElementKey(element))
+
+    private fun directVowel(jamo: Char): KeySpec =
+        KeySpec(label = jamo.toString(), action = KeyAction.DirectVowel(jamo))
+
+    private fun compactVowelKey(cheonjiinVowelKey: Boolean, subLabel: String): KeySpec =
+        if (cheonjiinVowelKey) {
+            KeySpec(label = "ㅣ·ㅡ", subLabel = subLabel, action = KeyAction.HangulCheonjiinCompound)
+        } else {
+            KeySpec(label = "ㅣㅡ", subLabel = subLabel, action = KeyAction.HangulIeuVowel)
+        }
+}

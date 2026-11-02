@@ -145,10 +145,10 @@ class KeyPreviewPopup(context: Context) {
             cardRect.set(inset, inset, width - inset, height - inset)
 
             fillPaint.color = currentPalette.charKeyBackground
-            canvas.drawRoundRect(cardRect, cornerRadiusPx, cornerRadiusPx, strokePaint)
+            canvas.drawRoundRect(cardRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
 
             strokePaint.color = currentPalette.functionKeyPressedBackground
-            canvas.drawRoundRect(cardRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
+            canvas.drawRoundRect(cardRect, cornerRadiusPx, cornerRadiusPx, strokePaint)
 
             when (currentContent) {
                 is PopupContent.Single -> drawSingle(canvas, currentContent.text, currentPalette)

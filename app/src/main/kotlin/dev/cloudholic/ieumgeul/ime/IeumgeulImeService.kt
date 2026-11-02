@@ -12,8 +12,8 @@ import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.HangulEngine
 import dev.cloudholic.ieumgeul.hangul.VowelElement
+import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
-import dev.cloudholic.ieumgeul.model.KeyboardLayouts
 import dev.cloudholic.ieumgeul.model.PortraitHangulVariant
 
 /** Android IME entry point bridging [KeyboardView], [HangulEngine], and [InputConnection]. */
@@ -220,9 +220,9 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     private fun resolveActiveLayout(): KeyboardLayout =
         if (showingVowelOnlyPanel) {
-            KeyboardLayouts.hangulVowelOnly5x3
+            HangulLayouts.hangulVowelOnly5x3
         } else {
-            KeyboardLayouts.hangulConsonantLayout(portraitHangulVariant, cheonjiinVowelKey)
+            HangulLayouts.consonantLayout(portraitHangulVariant, cheonjiinVowelKey)
         }
 
     private fun syncKeyboardViewState() {
