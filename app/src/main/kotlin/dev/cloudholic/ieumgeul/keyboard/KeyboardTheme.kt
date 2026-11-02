@@ -1,15 +1,8 @@
-package dev.cloudholic.ieumgeul.ime
+package dev.cloudholic.ieumgeul.keyboard
 
 import android.content.Context
 import android.content.res.Configuration
-
-/** Selectable keyboard color themes. */
-enum class ThemePreset {
-    SYSTEM_DYNAMIC,
-    LIGHT,
-    DARK,
-    PURPLE,
-}
+import dev.cloudholic.ieumgeul.model.ThemePreset
 
 /** Resolved ARGB colors for rendering the keyboard surface and keycaps. */
 data class KeyboardPalette(

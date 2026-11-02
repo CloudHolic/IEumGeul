@@ -1,4 +1,4 @@
-package dev.cloudholic.ieumgeul.ime
+package dev.cloudholic.ieumgeul.keyboard
 
 import android.content.Context
 import android.graphics.Canvas

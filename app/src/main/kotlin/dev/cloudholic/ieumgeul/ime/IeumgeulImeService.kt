@@ -12,9 +12,12 @@ import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.HangulEngine
 import dev.cloudholic.ieumgeul.hangul.VowelElement
+import dev.cloudholic.ieumgeul.keyboard.KeyboardInputListener
+import dev.cloudholic.ieumgeul.keyboard.KeyboardView
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.PortraitHangulVariant
+import dev.cloudholic.ieumgeul.model.PreviewMode
 
 /** Android IME entry point bridging [KeyboardView], [HangulEngine], and [InputConnection]. */
 class IeumgeulImeService : InputMethodService(), KeyboardInputListener {

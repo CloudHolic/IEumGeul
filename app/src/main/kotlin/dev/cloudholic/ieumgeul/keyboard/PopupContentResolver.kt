@@ -1,9 +1,10 @@
-package dev.cloudholic.ieumgeul.ime
+package dev.cloudholic.ieumgeul.keyboard
 
 import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.model.KeyAction
+import dev.cloudholic.ieumgeul.model.PreviewMode
 
 /** Pure resolver mapping active keystrokes to [PopupContent] payloads. */
 internal object PopupContentResolver {

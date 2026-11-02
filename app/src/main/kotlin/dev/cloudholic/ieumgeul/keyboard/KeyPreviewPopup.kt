@@ -1,4 +1,4 @@
-package dev.cloudholic.ieumgeul.ime
+package dev.cloudholic.ieumgeul.keyboard
 
 import android.content.Context
 import android.graphics.Canvas
@@ -9,13 +9,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.PopupWindow
 import dev.cloudholic.ieumgeul.R
-
-/** User preference modes controlling key press visual feedback. */
-enum class PreviewMode {
-    NONE,
-    PREVIEW_ONLY,
-    PREVIEW_AND_GUIDE,
-}
 
 /** Visual payload rendered inside [KeyPreviewPopup]. */
 sealed interface PopupContent {

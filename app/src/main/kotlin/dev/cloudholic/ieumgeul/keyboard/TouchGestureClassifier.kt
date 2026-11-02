@@ -1,4 +1,4 @@
-package dev.cloudholic.ieumgeul.ime
+package dev.cloudholic.ieumgeul.keyboard
 
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import kotlin.math.atan2

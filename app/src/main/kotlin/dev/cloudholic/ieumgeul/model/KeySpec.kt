@@ -9,13 +9,6 @@ enum class KeyRole {
     FUNCTION,
 }
 
-/** Portrait non-QWERTY Hangul consonant grid variants. */
-enum class PortraitHangulVariant {
-    CHEONJIIN,
-    GANADA,
-    QWERTY_COMPACT,
-}
-
 /** Semantic behavior bound to a single key slot. */
 sealed interface KeyAction {
     data class Consonant(val jamo: Char) : KeyAction

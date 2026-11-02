@@ -1,4 +1,4 @@
-package dev.cloudholic.ieumgeul.ime
+package dev.cloudholic.ieumgeul.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -13,6 +13,8 @@ import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
+import dev.cloudholic.ieumgeul.model.PreviewMode
+import dev.cloudholic.ieumgeul.model.ThemePreset
 
 
 /** Keyboard host view coordinating [KeyGrid], [KeyboardRenderer], and touch strokes. */
