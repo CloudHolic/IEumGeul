@@ -1,5 +1,51 @@
 package dev.cloudholic.ieumgeul.model
 
+import dev.cloudholic.ieumgeul.hangul.GestureDirection
+
+/** Active input mode of the soft keyboard. */
+enum class KeyboardMode(val modeTokenIndex: Int) {
+    HANGUL(2),
+    HANGUL_VOWEL(2),
+    ENGLISH_LOWER(1),
+    ENGLISH_UPPER(1),
+    NUMBER(0),
+    SYMBOL_1(3),
+    SYMBOL_2(3),
+    ;
+
+    val isHangul: Boolean
+        get() = this == HANGUL || this == HANGUL_VOWEL
+
+    fun nextOnTap(): KeyboardMode = when (this) {
+        HANGUL, HANGUL_VOWEL -> ENGLISH_LOWER
+        ENGLISH_LOWER, ENGLISH_UPPER -> NUMBER
+        NUMBER -> SYMBOL_1
+        SYMBOL_1, SYMBOL_2 -> HANGUL
+    }
+
+    fun nextOnFlick(direction: GestureDirection): KeyboardMode? = when (direction) {
+        GestureDirection.RIGHT -> if (this == HANGUL) HANGUL_VOWEL else HANGUL
+        GestureDirection.LEFT -> when (this) {
+            ENGLISH_LOWER -> ENGLISH_UPPER
+            ENGLISH_UPPER -> ENGLISH_LOWER
+            else -> ENGLISH_LOWER
+        }
+        GestureDirection.UP -> NUMBER
+        GestureDirection.DOWN -> when (this) {
+            SYMBOL_1 -> SYMBOL_2
+            SYMBOL_2 -> SYMBOL_1
+            else -> SYMBOL_1
+        }
+        else -> null
+    }
+
+    fun toggleEnglishCase(): KeyboardMode = when (this) {
+        ENGLISH_LOWER -> ENGLISH_UPPER
+        ENGLISH_UPPER -> ENGLISH_LOWER
+        else -> this
+    }
+}
+
 /** Portrait non-QWERTY Hangul consonant grid variants. */
 enum class PortraitHangulVariant {
     CHEONJIIN,

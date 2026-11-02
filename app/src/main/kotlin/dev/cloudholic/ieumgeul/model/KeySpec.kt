@@ -28,6 +28,46 @@ sealed interface KeyAction {
         }
     }
 
+    data class CommitText(val text: String) : KeyAction
+
+    /** 3x3 9-way flick key in row-major order (↖ ↑ ↗ / ← tap → / ↙ ↓ ↘). */
+    data class NineWayFlick(val cells: List<String>) : KeyAction {
+        init {
+            require(cells.size == 9) { "NineWayFlick requires 9 cells" }
+        }
+
+        fun symbolFor(direction: GestureDirection?): String = when (direction) {
+            GestureDirection.UP_LEFT -> cells[0]
+            GestureDirection.UP -> cells[1]
+            GestureDirection.UP_RIGHT -> cells[2]
+            GestureDirection.LEFT -> cells[3]
+            null -> cells[4]
+            GestureDirection.RIGHT -> cells[5]
+            GestureDirection.DOWN_LEFT -> cells[6]
+            GestureDirection.DOWN -> cells[7]
+            GestureDirection.DOWN_RIGHT -> cells[8]
+        }
+    }
+
+    /** Outer punctuation key on `ABC 5x3` whose ↑ flick toggles English case. */
+    data class CaseTogglePunctuation(val symbol: String) : KeyAction
+
+    /** Symbol key mapping ← = [left], tap = [center], → = [right], and optional ↓ = [down].  */
+    data class SymbolTriplet(
+        val left: String,
+        val center: String,
+        val right: String,
+        val down: String? = null,
+    ) : KeyAction {
+        fun symbolFor(direction: GestureDirection?): String? = when (direction) {
+            null -> center
+            GestureDirection.LEFT -> left
+            GestureDirection.RIGHT -> right
+            GestureDirection.DOWN -> down
+            else -> null
+        }
+    }
+
     data object ReturnToBase : KeyAction
     data object Menu : KeyAction
     data object ModeSwitch : KeyAction
