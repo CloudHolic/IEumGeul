@@ -19,15 +19,30 @@ import dev.cloudholic.ieumgeul.model.KeySpec
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardLayouts
 
-/** Semantic input callbacks emitted by [KeyboardView]. */
+/** Semantic input and stateless preview callbacks emitted by [KeyboardView]. */
 interface KeyboardInputListener {
     fun onConsonantTap(jamo: Char, timestampMs: Long)
     fun onConsonantFlick(jamo: Char, direction: GestureDirection, release: FlickRelease)
     fun onVowelElementTap(element: VowelElement)
+    fun onIeuTap(timestampMs: Long)
+    fun onDirectVowelTap(jamo: Char)
     fun onCommitLiteral(text: String)
+    fun onModeSwitchTap()
+    fun onModeSwitchFlick(direction: GestureDirection)
+    fun onReturnToBaseTap()
     fun onEnterTap()
     fun onBackspaceTap()
     fun onHideKeyboardRequest()
+
+    fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
+    fun onPreviewConsonantFlick(
+        jamo: Char,
+        direction: GestureDirection,
+        release: FlickRelease,
+    ): String
+    fun onPreviewVowelElement(element: VowelElement): String
+    fun onPreviewIeuTap(timestampMs: Long): String
+    fun onPreviewDirectVowel(jamo: Char): String
 }
 
 /** Single-canvas keyboard renderer and touch-stroke tracker. */
@@ -38,6 +53,8 @@ class KeyboardView(context: Context) : View(context) {
         private const val BACKSPACE_REPEAT_INTERVAL_MS = 60L
         private val MODE_TOKENS = arrayOf("1", "A", "가", "★")
         private const val ACTIVE_MODE_INDEX = 2
+        private val IEU_TOKENS = arrayOf("ㅣ", "ㅡ")
+        private val CHEONJIIN_COMPOUND_TOKENS = arrayOf("ㅣ", "·", "ㅡ")
     }
 
     private class KeyCell(
@@ -52,12 +69,26 @@ class KeyboardView(context: Context) : View(context) {
     var layout: KeyboardLayout = KeyboardLayouts.cheonjiin6x3
         set(value) {
             if (field != value) {
+                if (activePointerId != MotionEvent.INVALID_POINTER_ID) {
+                    cancelStroke()
+                }
+
                 field = value
                 rebuildCells(width)
                 requestLayout()
                 invalidate()
             }
         }
+
+    var previewMode: PreviewMode = PreviewMode.PREVIEW_AND_GUIDE
+        set(value) {
+            if (field != value) {
+                field = value
+                refreshPopup()
+            }
+        }
+
+    var diagonalFlickEnabled: Boolean = false
 
     private var themePreset: ThemePreset = ThemePreset.SYSTEM_DYNAMIC
     private var palette: KeyboardPalette = KeyboardTheme.resolve(context, themePreset)
@@ -88,12 +119,14 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private val cells = ArrayList<KeyCell>(24)
+    private val previewPopup = KeyPreviewPopup(context)
 
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private var startCell: KeyCell? = null
     private var targetHighlightCell: KeyCell? = null
     private var downX = 0f
     private var downY = 0f
+    private var strokeDownTimeMs = 0L
     private var lockedDirection: GestureDirection? = null
     private var leftStartKey = false
     private var backspaceRepeated = false
@@ -118,7 +151,12 @@ class KeyboardView(context: Context) : View(context) {
     fun refreshTheme(preset: ThemePreset = themePreset) {
         themePreset = preset
         palette = KeyboardTheme.resolve(context, preset)
+        refreshPopup()
         invalidate()
+    }
+
+    fun dismissPopup() {
+        previewPopup.dismiss()
     }
 
     override fun onAttachedToWindow() {
@@ -164,7 +202,7 @@ class KeyboardView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                startStroke(event.getPointerId(0), event.x, event.y)
+                startStroke(event.getPointerId(0), event.x, event.y, event.eventTime)
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 val newIndex = event.actionIndex
@@ -184,6 +222,7 @@ class KeyboardView(context: Context) : View(context) {
                     event.getPointerId(newIndex),
                     event.getX(newIndex),
                     event.getY(newIndex),
+                    event.eventTime
                 )
             }
             MotionEvent.ACTION_MOVE -> {
@@ -220,7 +259,7 @@ class KeyboardView(context: Context) : View(context) {
         return true
     }
 
-    private fun startStroke(pointerId: Int, x: Float, y: Float) {
+    private fun startStroke(pointerId: Int, x: Float, y: Float, downTimeMs: Long) {
         removeCallbacks(backspaceRepeatRunnable)
 
         val cell = findCellAt(x, y)
@@ -229,6 +268,7 @@ class KeyboardView(context: Context) : View(context) {
         targetHighlightCell = null
         downX = x
         downY = y
+        strokeDownTimeMs = downTimeMs
         lockedDirection = null
         leftStartKey = false
         backspaceRepeated = false
@@ -237,11 +277,15 @@ class KeyboardView(context: Context) : View(context) {
             postDelayed(backspaceRepeatRunnable, BACKSPACE_REPEAT_INITIAL_DELAY_MS)
         }
 
+        refreshPopup()
         invalidate()
     }
 
     private fun updateStroke(x: Float, y: Float) {
         val origin = startCell ?: return
+        val prevDirection = lockedDirection
+        val prevHighlight = targetHighlightCell
+
         if (!origin.hitRect.contains(x, y)) {
             leftStartKey = true
         }
@@ -249,10 +293,10 @@ class KeyboardView(context: Context) : View(context) {
         if (lockedDirection == null) {
             val dx = x - downX
             val dy = y - downY
-            lockedDirection = if (origin.spec.action is KeyAction.Consonant) {
-                TouchGestureClassifier.classifyEightWay(dx, dy, flickThresholdPx)
-            } else {
-                TouchGestureClassifier.classifyFourWay(dx, dy, flickThresholdPx)
+            lockedDirection = when (origin.spec.action) {
+                is KeyAction.Consonant, KeyAction.HangulIeuVowel ->
+                    TouchGestureClassifier.classifyEightWay(dx, dy, flickThresholdPx)
+                else -> TouchGestureClassifier.classifyFourWay(dx, dy, flickThresholdPx)
             }
             if (lockedDirection != null) {
                 removeCallbacks(backspaceRepeatRunnable)
@@ -266,8 +310,9 @@ class KeyboardView(context: Context) : View(context) {
             null
         }
 
-        if (targetHighlightCell !== nextHighlight) {
-            targetHighlightCell = nextHighlight
+        targetHighlightCell = nextHighlight
+        if (lockedDirection != prevDirection || targetHighlightCell !== prevHighlight) {
+            refreshPopup()
             invalidate()
         }
     }
@@ -286,6 +331,8 @@ class KeyboardView(context: Context) : View(context) {
         lockedDirection = null
         leftStartKey = false
         backspaceRepeated = false
+
+        previewPopup.dismiss()
         invalidate()
 
         if (origin == null) return
@@ -304,22 +351,54 @@ class KeyboardView(context: Context) : View(context) {
                     listener?.onVowelElementTap(action.element)
                 }
             }
-            KeyAction.PunctuationFlick -> {
-                val symbol = when(direction) {
-                    null, GestureDirection.DOWN -> "."
-                    GestureDirection.LEFT -> ","
-                    GestureDirection.RIGHT -> "?"
-                    GestureDirection.UP -> "!"
-                    else -> null
+            KeyAction.HangulIeuVowel -> {
+                when (direction) {
+                    null -> listener?.onIeuTap(eventTimeMs)
+                    GestureDirection.UP, GestureDirection.DOWN ->
+                        listener?.onVowelElementTap(VowelElement.I)
+                    GestureDirection.LEFT, GestureDirection.RIGHT ->
+                        listener?.onVowelElementTap(VowelElement.EU)
+                    GestureDirection.UP_LEFT, GestureDirection.UP_RIGHT,
+                    GestureDirection.DOWN_LEFT, GestureDirection.DOWN_RIGHT ->
+                        listener?.onDirectVowelTap('ㅢ')
                 }
+            }
+            KeyAction.HangulCheonjiinCompound -> {
+                when (direction) {
+                    null -> listener?.onVowelElementTap(VowelElement.DOT)
+                    GestureDirection.UP, GestureDirection.DOWN ->
+                        listener?.onVowelElementTap(VowelElement.I)
+                    GestureDirection.LEFT, GestureDirection.RIGHT ->
+                        listener?.onVowelElementTap(VowelElement.EU)
+                    else -> {}
+                }
+            }
+            is KeyAction.DirectVowel -> {
+                if (direction == null) {
+                    listener?.onDirectVowelTap(action.jamo)
+                }
+            }
+            KeyAction.PunctuationFlick -> {
+                val symbol = punctuationSymbolFor(direction)
                 if (symbol != null) listener?.onCommitLiteral(symbol)
+            }
+            KeyAction.ReturnToBase -> {
+                if (direction == null) {
+                    listener?.onReturnToBaseTap()
+                }
             }
             KeyAction.Menu -> {
                 if (direction == GestureDirection.DOWN) {
                     listener?.onHideKeyboardRequest()
                 }
             }
-            KeyAction.ModeSwitch -> {}
+            KeyAction.ModeSwitch -> {
+                if (direction == null) {
+                    listener?.onModeSwitchTap()
+                } else {
+                    listener?.onModeSwitchFlick(direction)
+                }
+            }
             KeyAction.Space -> {
                 if (direction == null) {
                     listener?.onCommitLiteral(" ")
@@ -347,13 +426,161 @@ class KeyboardView(context: Context) : View(context) {
         leftStartKey = false
         backspaceRepeated = false
 
+        previewPopup.dismiss()
         invalidate()
+    }
+
+    private fun refreshPopup() {
+        val origin = startCell
+        val currentListener = listener
+
+        if (previewMode == PreviewMode.NONE || origin == null || currentListener == null) {
+            previewPopup.dismiss()
+            return
+        }
+
+        val direction = lockedDirection
+        var anchorRect = origin.drawRect
+        val content: PopupContent? = if (direction == null) {
+            resolvePressPopupContent(origin.spec.action, currentListener)
+        } else {
+            if (origin.spec.action is KeyAction.Consonant) {
+                anchorRect = (targetHighlightCell ?: origin).drawRect
+            }
+
+            resolveFlickPopupContent(origin.spec.action, direction, currentListener)
+        }
+
+        if (content == null) {
+            previewPopup.dismiss()
+        } else {
+            previewPopup.show(this, anchorRect, content, palette)
+        }
+    }
+
+    private fun resolvePressPopupContent(
+        action: KeyAction,
+        currentListener: KeyboardInputListener,
+    ): PopupContent? {
+        val showGuide = previewMode == PreviewMode.PREVIEW_AND_GUIDE
+        return when (action) {
+            is KeyAction.Consonant -> if (showGuide) {
+                val diagTop = if (diagonalFlickEnabled) "ㅡ" else null
+                val diagBottom = if (diagonalFlickEnabled) "ㅣ" else null
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        diagTop, "ㅗ", diagTop,
+                        "ㅓ", action.jamo.toString(), "ㅏ",
+                        diagBottom, "ㅜ", diagBottom,
+                    ),
+                )
+            } else {
+                singleOrNull(currentListener.onPreviewConsonantTap(action.jamo, strokeDownTimeMs))
+            }
+            KeyAction.HangulIeuVowel -> if (showGuide) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        "ㅢ", "ㅣ", "ㅢ",
+                        "ㅡ", "ㅣ", "ㅡ",
+                        "ㅢ", "ㅣ", "ㅢ",
+                    ),
+                )
+            } else {
+                singleOrNull(currentListener.onPreviewIeuTap(strokeDownTimeMs))
+            }
+            KeyAction.HangulCheonjiinCompound -> if (showGuide) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, "ㅣ", null,
+                        "ㅡ", "·", "ㅡ",
+                        null, "ㅣ", null,
+                    ),
+                )
+            } else {
+                singleOrNull(currentListener.onPreviewVowelElement(VowelElement.DOT))
+            }
+            KeyAction.PunctuationFlick -> if (showGuide) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, "!", null,
+                        ",", ".", "?",
+                        null, ".", null,
+                    ),
+                )
+            } else {
+                PopupContent.Single(".")
+            }
+            is KeyAction.VowelElementKey ->
+                singleOrNull(currentListener.onPreviewVowelElement(action.element))
+            is KeyAction.DirectVowel ->
+                singleOrNull(currentListener.onPreviewDirectVowel(action.jamo))
+            else -> null
+        }
+    }
+
+
+    private fun resolveFlickPopupContent(
+        action: KeyAction,
+        direction: GestureDirection,
+        currentListener: KeyboardInputListener,
+    ): PopupContent? = when (action) {
+        is KeyAction.Consonant -> {
+            val release = resolveFlickRelease(targetHighlightCell, leftStartKey)
+            singleOrNull(
+                currentListener.onPreviewConsonantFlick(action.jamo, direction, release),
+            )
+        }
+        KeyAction.HangulIeuVowel -> {
+            val text = when (direction) {
+                GestureDirection.UP,
+                GestureDirection.DOWN,
+                    -> currentListener.onPreviewVowelElement(VowelElement.I)
+                GestureDirection.LEFT,
+                GestureDirection.RIGHT,
+                    -> currentListener.onPreviewVowelElement(VowelElement.EU)
+                GestureDirection.UP_LEFT,
+                GestureDirection.UP_RIGHT,
+                GestureDirection.DOWN_LEFT,
+                GestureDirection.DOWN_RIGHT,
+                    -> currentListener.onPreviewDirectVowel('ㅢ')
+            }
+            singleOrNull(text)
+        }
+        KeyAction.HangulCheonjiinCompound -> {
+            val text = when (direction) {
+                GestureDirection.UP,
+                GestureDirection.DOWN,
+                    -> currentListener.onPreviewVowelElement(VowelElement.I)
+                GestureDirection.LEFT,
+                GestureDirection.RIGHT,
+                    -> currentListener.onPreviewVowelElement(VowelElement.EU)
+                else -> ""
+            }
+            singleOrNull(text)
+        }
+        KeyAction.PunctuationFlick -> punctuationSymbolFor(direction)?.let(PopupContent::Single)
+        else -> null
+    }
+
+    private fun singleOrNull(text: String): PopupContent.Single? =
+        if (text.isEmpty()) null else PopupContent.Single(text)
+
+    private fun punctuationSymbolFor(direction: GestureDirection?): String? = when (direction) {
+        null, GestureDirection.DOWN -> "."
+        GestureDirection.LEFT -> ","
+        GestureDirection.RIGHT -> "?"
+        GestureDirection.UP -> "!"
+        else -> null
     }
 
     private fun isValidFlickReleaseTarget(hovered: KeyCell, origin: KeyCell): Boolean =
         when (hovered.spec.action) {
             is KeyAction.Consonant -> hovered !== origin || leftStartKey
-            is KeyAction.VowelElementKey, KeyAction.Enter -> true
+            is KeyAction.VowelElementKey,
+            KeyAction.HangulIeuVowel,
+            KeyAction.HangulCheonjiinCompound,
+            KeyAction.Enter,
+            -> true
             else -> false
         }
 
@@ -364,6 +591,8 @@ class KeyboardView(context: Context) : View(context) {
             is KeyAction.Consonant ->
                 if (hadLeftStart) FlickRelease.OnConsonant(action.jamo) else FlickRelease.Neutral
             is KeyAction.VowelElementKey -> FlickRelease.OnVowel(action.element)
+            KeyAction.HangulIeuVowel -> FlickRelease.OnVowel(VowelElement.I)
+            KeyAction.HangulCheonjiinCompound -> FlickRelease.OnVowel(VowelElement.DOT)
             KeyAction.Enter -> FlickRelease.OnNextSyllableKey
             else -> FlickRelease.Neutral
         }
@@ -439,16 +668,58 @@ class KeyboardView(context: Context) : View(context) {
         bgPaint.color = when {
             isAccentEnter ->
                 if (isPressed) palette.accentKeyPressedBackground else palette.accentKeyBackground
+
             spec.role == KeyRole.FUNCTION ->
                 if (isPressed) palette.functionKeyPressedBackground else palette.functionKeyBackground
+
             else ->
                 if (isPressed) palette.charKeyPressedBackground else palette.charKeyBackground
         }
         canvas.drawRoundRect(cell.drawRect, keyCornerRadiusPx, keyCornerRadiusPx, bgPaint)
 
-        if (spec.action == KeyAction.ModeSwitch) {
-            drawModeSwitchTokens(canvas, cell.drawRect)
-            return
+        when (spec.action) {
+            KeyAction.ModeSwitch -> {
+                drawAccentedTokenRow(
+                    canvas = canvas,
+                    rect = cell.drawRect,
+                    tokens = MODE_TOKENS,
+                    activeIndex = ACTIVE_MODE_INDEX,
+                    textSizePx = compactTextSizePx,
+                    inactiveColor = palette.keySubText,
+                    gapRatio = 0.35f,
+                )
+                return
+            }
+
+            KeyAction.HangulIeuVowel -> {
+                drawAccentedTokenRow(
+                    canvas = canvas,
+                    rect = cell.drawRect,
+                    tokens = IEU_TOKENS,
+                    activeIndex = 0,
+                    textSizePx = mainTextSizePx,
+                    inactiveColor = palette.keyText,
+                    gapRatio = 0.12f,
+                )
+                drawSubLabel(canvas, spec.subLabel, cell.drawRect)
+                return
+            }
+
+            KeyAction.HangulCheonjiinCompound -> {
+                drawAccentedTokenRow(
+                    canvas = canvas,
+                    rect = cell.drawRect,
+                    tokens = CHEONJIIN_COMPOUND_TOKENS,
+                    activeIndex = 1,
+                    textSizePx = mainTextSizePx * 0.85f,
+                    inactiveColor = palette.keyText,
+                    gapRatio = 0.08f,
+                )
+                drawSubLabel(canvas, spec.subLabel, cell.drawRect)
+                return
+            }
+
+            else -> {}
         }
 
         val displayLabel = if (isAccentEnter) nextSyllableLabel else spec.label
@@ -460,17 +731,19 @@ class KeyboardView(context: Context) : View(context) {
             else -> mainTextSizePx
         }
         drawCenteredText(canvas, displayLabel, cell.drawRect)
+        drawSubLabel(canvas, spec.subLabel, cell.drawRect)
+    }
 
-        val sub = spec.subLabel
-        if (sub != null) {
-            subLabelPaint.color = palette.keySubText
-            canvas.drawText(
-                sub,
-                cell.drawRect.right - keyInsetPx * 2f,
-                cell.drawRect.bottom - keyInsetPx * 1.5f - subLabelPaint.descent(),
-                subLabelPaint,
-            )
-        }
+    private fun drawSubLabel(canvas: Canvas, subLabel: String?, rect: RectF) {
+        if (subLabel == null) return
+
+        subLabelPaint.color = palette.keySubText
+        canvas.drawText(
+            subLabel,
+            rect.right - keyInsetPx * 2f,
+            rect.bottom - keyInsetPx * 1.5f - subLabelPaint.descent(),
+            subLabelPaint,
+        )
     }
 
     private fun drawCenteredText(canvas: Canvas, text: String, rect: RectF) {
@@ -498,25 +771,33 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
-    private fun drawModeSwitchTokens(canvas: Canvas, rect: RectF) {
-        labelPaint.textSize = compactTextSizePx
-        val gap = compactTextSizePx * 0.35f
-        var totalWidth = gap * (MODE_TOKENS.size - 1)
+    private fun drawAccentedTokenRow(
+        canvas: Canvas,
+        rect: RectF,
+        tokens: Array<String>,
+        activeIndex: Int,
+        textSizePx: Float,
+        inactiveColor: Int,
+        gapRatio: Float,
+    ) {
+        labelPaint.textSize = textSizePx
+        val gap = textSizePx * gapRatio
+        var totalWidth = gap * (tokens.size - 1)
 
-        for (i in MODE_TOKENS.indices) {
-            labelPaint.isFakeBoldText = i == ACTIVE_MODE_INDEX
-            totalWidth += labelPaint.measureText(MODE_TOKENS[i])
+        for (i in tokens.indices) {
+            labelPaint.isFakeBoldText = i == activeIndex
+            totalWidth += labelPaint.measureText(tokens[i])
         }
         labelPaint.textAlign = Paint.Align.LEFT
 
         var x = rect.centerX() - totalWidth * 0.5f
         val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
 
-        for (i in MODE_TOKENS.indices) {
-            val active = i == ACTIVE_MODE_INDEX
+        for (i in tokens.indices) {
+            val active = i == activeIndex
             labelPaint.isFakeBoldText = active
-            labelPaint.color = if (active) palette.accentHighlight else palette.keySubText
-            val token = MODE_TOKENS[i]
+            labelPaint.color = if (active) palette.accentHighlight else inactiveColor
+            val token = tokens[i]
 
             canvas.drawText(token, x, baseline, labelPaint)
             x += labelPaint.measureText(token) + gap

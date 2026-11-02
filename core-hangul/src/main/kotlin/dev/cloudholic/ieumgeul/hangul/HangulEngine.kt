@@ -281,6 +281,58 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
         return CompositionResult(text, "")
     }
 
+    /** Non-mutating preview of [tapConsonant]. */
+    fun previewTapConsonant(jamo: Char, timestampMs: Long): String =
+        previewOutcome { tapConsonant(jamo, timestampMs) }
+
+    /** Non-mutating preview of [flickConsonant]; empty when the stroke cancels. */
+    fun previewFlickConsonant(
+        jamo: Char,
+        direction: GestureDirection,
+        release: FlickRelease = FlickRelease.Neutral,
+    ): String {
+        requireKeyConsonant(jamo)
+        if (direction.isDiagonal && !settings.diagonalFlickEnabled) return ""
+        return previewOutcome { flickConsonant(jamo, direction, release) }
+    }
+
+    /** Non-mutating preview of [tapVowelElement]. */
+    fun previewTapVowelElement(element: VowelElement): String =
+        previewOutcome { tapVowelElement(element) }
+
+    /** Non-mutating preview of [tapIeuKey]. */
+    fun previewTapIeuKey(timestampMs: Long): String =
+        previewOutcome { tapIeuKey(timestampMs) }
+
+    /** Non-mutating preview of [tapVowel]. */
+    fun previewTapVowel(jamo: Char): String =
+        previewOutcome { tapVowel(jamo) }
+
+    private inline fun previewOutcome(block: () -> CompositionResult): String {
+        val savedLead = lead
+        val savedMedial = medial
+        val savedTrail = trail
+        val savedLastTapJamo = lastTapJamo
+        val savedLastTapAtMs = lastTapAtMs
+        val savedIeuTapAtMs = ieuTapAtMs
+        val savedIeuStreak = ieuStreak
+        val savedIeuCycleActive = ieuCycleActive
+
+        return try {
+            val result = block()
+            result.composingText.ifEmpty { result.commitText }
+        } finally {
+            lead = savedLead
+            medial = savedMedial
+            trail = savedTrail
+            lastTapJamo = savedLastTapJamo
+            lastTapAtMs = savedLastTapAtMs
+            ieuTapAtMs = savedIeuTapAtMs
+            ieuStreak = savedIeuStreak
+            ieuCycleActive = savedIeuCycleActive
+        }
+    }
+
     private fun startFresh(jamo: Char, vowel: Char) {
         lead = jamo
         medial = Medial.Vowel(vowel)

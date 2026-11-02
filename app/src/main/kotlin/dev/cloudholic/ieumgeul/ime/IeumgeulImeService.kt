@@ -12,6 +12,9 @@ import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.HangulEngine
 import dev.cloudholic.ieumgeul.hangul.VowelElement
+import dev.cloudholic.ieumgeul.model.KeyboardLayout
+import dev.cloudholic.ieumgeul.model.KeyboardLayouts
+import dev.cloudholic.ieumgeul.model.PortraitHangulVariant
 
 /** Android IME entry point bridging [KeyboardView], [HangulEngine], and [InputConnection]. */
 class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
@@ -20,11 +23,17 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     private var keyboardView: KeyboardView? = null
     private var composingSpanObserved = false
 
+    private var portraitHangulVariant: PortraitHangulVariant = PortraitHangulVariant.CHEONJIIN
+    private var cheonjiinVowelKey: Boolean = false
+    private var autoRestoreHangul: Boolean = true
+    private var previewMode: PreviewMode = PreviewMode.PREVIEW_AND_GUIDE
+    private var showingVowelOnlyPanel: Boolean = false
+
     override fun onCreateInputView(): View {
         return KeyboardView(this).also { view ->
             view.listener = this
-            view.setComposingActive(hangulEngine.isComposing)
             keyboardView = view
+            syncKeyboardViewState()
         }
     }
 
@@ -33,13 +42,13 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
         hangulEngine.finishComposing()
         composingSpanObserved = false
-        keyboardView?.let { view ->
-            view.setComposingActive(false)
-            view.refreshTheme()
-        }
+        showingVowelOnlyPanel = false
+        syncKeyboardViewState()
+        keyboardView?.refreshTheme()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        keyboardView?.dismissPopup()
         if (hangulEngine.isComposing) {
             hangulEngine.finishComposing()
             composingSpanObserved = false
@@ -56,7 +65,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         newSelStart: Int,
         newSelEnd: Int,
         candidatesStart: Int,
-        candidatesEnd: Int
+        candidatesEnd: Int,
     ) {
         super.onUpdateSelection(
             oldSelStart,
@@ -64,7 +73,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
             newSelStart,
             newSelEnd,
             candidatesStart,
-            candidatesEnd
+            candidatesEnd,
         )
 
         if (!hangulEngine.isComposing) {
@@ -96,12 +105,28 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         applyComposition(hangulEngine.tapConsonant(jamo, timestampMs))
     }
 
-    override fun onConsonantFlick(jamo: Char, direction: GestureDirection, release: FlickRelease) {
+    override fun onConsonantFlick(
+        jamo: Char,
+        direction: GestureDirection,
+        release: FlickRelease,
+    ) {
         applyComposition(hangulEngine.flickConsonant(jamo, direction, release))
     }
 
     override fun onVowelElementTap(element: VowelElement) {
         applyComposition(hangulEngine.tapVowelElement(element))
+    }
+
+    override fun onIeuTap(timestampMs: Long) {
+        applyComposition(hangulEngine.tapIeuKey(timestampMs))
+    }
+
+    override fun onDirectVowelTap(jamo: Char) {
+        applyComposition(hangulEngine.tapVowel(jamo))
+        if (showingVowelOnlyPanel && autoRestoreHangul) {
+            showingVowelOnlyPanel = false
+            syncKeyboardViewState()
+        }
     }
 
     override fun onCommitLiteral(text: String) {
@@ -111,6 +136,27 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         composingSpanObserved = false
         ic.commitText(flushed.commitText + text, 1)
         keyboardView?.setComposingActive(false)
+    }
+
+    override fun onModeSwitchTap() {
+        if (showingVowelOnlyPanel) {
+            showingVowelOnlyPanel = false
+            syncKeyboardViewState()
+        }
+    }
+
+    override fun onModeSwitchFlick(direction: GestureDirection) {
+        if (direction == GestureDirection.RIGHT) {
+            showingVowelOnlyPanel = !showingVowelOnlyPanel
+            syncKeyboardViewState()
+        }
+    }
+
+    override fun onReturnToBaseTap() {
+        if (showingVowelOnlyPanel) {
+            showingVowelOnlyPanel = false
+            syncKeyboardViewState()
+        }
     }
 
     override fun onEnterTap() {
@@ -152,6 +198,40 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     override fun onHideKeyboardRequest() {
         requestHideSelf(0)
+    }
+
+    override fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String =
+        hangulEngine.previewTapConsonant(jamo, timestampMs)
+
+    override fun onPreviewConsonantFlick(
+        jamo: Char,
+        direction: GestureDirection,
+        release: FlickRelease,
+    ): String = hangulEngine.previewFlickConsonant(jamo, direction, release)
+
+    override fun onPreviewVowelElement(element: VowelElement): String =
+        hangulEngine.previewTapVowelElement(element)
+
+    override fun onPreviewIeuTap(timestampMs: Long): String =
+        hangulEngine.previewTapIeuKey(timestampMs)
+
+    override fun onPreviewDirectVowel(jamo: Char): String =
+        hangulEngine.previewTapVowel(jamo)
+
+    private fun resolveActiveLayout(): KeyboardLayout =
+        if (showingVowelOnlyPanel) {
+            KeyboardLayouts.hangulVowelOnly5x3
+        } else {
+            KeyboardLayouts.hangulConsonantLayout(portraitHangulVariant, cheonjiinVowelKey)
+        }
+
+    private fun syncKeyboardViewState() {
+        keyboardView?.let { view ->
+            view.previewMode = previewMode
+            view.diagonalFlickEnabled = hangulEngine.settings.diagonalFlickEnabled
+            view.layout = resolveActiveLayout()
+            view.setComposingActive(hangulEngine.isComposing)
+        }
     }
 
     private fun applyComposition(result: CompositionResult) {

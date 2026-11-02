@@ -11,4 +11,15 @@
     <dimen name="key_compact_text_size">11sp</dimen>
     <dimen name="key_sub_text_size">10sp</dimen>
     <dimen name="flick_threshold_normal">18dp</dimen>
+    <dimen name="preview_single_min_width">56dp</dimen>
+    <dimen name="preview_single_height">56dp</dimen>
+    <dimen name="preview_single_text_size">26sp</dimen>
+    <dimen name="preview_single_compact_text_size">20sp</dimen>
+    <dimen name="preview_guide_size">96dp</dimen>
+    <dimen name="preview_guide_text_size">15sp</dimen>
+    <dimen name="preview_guide_center_text_size">18sp</dimen>
+    <dimen name="preview_corner_radius">12dp</dimen>
+    <dimen name="preview_vertical_gap">6dp</dimen>
+    <dimen name="preview_edge_margin">4dp</dimen>
+    <dimen name="preview_stroke_width">1dp</dimen>
 </resources>
