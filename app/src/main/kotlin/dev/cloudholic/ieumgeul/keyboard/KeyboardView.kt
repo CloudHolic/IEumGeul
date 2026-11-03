@@ -52,6 +52,8 @@ class KeyboardView(context: Context) : View(context) {
 
     var diagonalFlickEnabled: Boolean = false
 
+    var qwertyFlickEnabled: Boolean = true
+
     var activeMode: KeyboardMode = KeyboardMode.HANGUL
         set(value) {
             if (field != value) {
@@ -102,6 +104,13 @@ class KeyboardView(context: Context) : View(context) {
         palette = KeyboardTheme.resolve(context, preset)
         refreshPopup()
         invalidate()
+    }
+
+    fun refreshConfiguration() {
+        grid.refreshDimensions()
+        grid.rebuild(layout, width)
+        refreshTheme()
+        requestLayout()
     }
 
     fun dismissPopup() {
@@ -249,6 +258,12 @@ class KeyboardView(context: Context) : View(context) {
             lockedDirection = when (origin.spec.action) {
                 is KeyAction.Consonant, KeyAction.HangulIeuVowel, is KeyAction.NineWayFlick ->
                     TouchGestureClassifier.classifyEightWay(dx, dy, flickThresholdPx)
+                is KeyAction.QwertyHangulConsonant, is KeyAction.QwertyHangulVowel, is KeyAction.QwertyEnglishKey ->
+                    if (qwertyFlickEnabled) {
+                        TouchGestureClassifier.classifyFourWay(dx, dy, flickThresholdPx)
+                    } else {
+                        null
+                    }
                 else -> TouchGestureClassifier.classifyFourWay(dx, dy, flickThresholdPx)
             }
             if (lockedDirection != null) {
@@ -354,6 +369,42 @@ class KeyboardView(context: Context) : View(context) {
                 val symbol = action.symbolFor(direction)
                 if (symbol != null) listener?.onCommitLiteral(symbol)
             }
+            is KeyAction.QwertyHangulConsonant -> {
+                when (direction) {
+                    null -> listener?.onDubeolsikConsonantTap(action.normal)
+                    GestureDirection.UP -> listener?.onDubeolsikConsonantTap(action.shifted)
+                    GestureDirection.DOWN -> listener?.onCommitLiteral(action.subSymbol)
+                    else -> {}
+                }
+            }
+            is KeyAction.QwertyHangulVowel -> {
+                when (direction) {
+                    null -> listener?.onDubeolsikVowelTap(action.normal)
+                    GestureDirection.UP -> listener?.onDubeolsikVowelTap(action.shifted)
+                    GestureDirection.DOWN -> listener?.onCommitLiteral(action.subSymbol)
+                    else -> {}
+                }
+            }
+            is KeyAction.QwertyEnglishKey -> {
+                when (direction) {
+                    null -> listener?.onCommitLiteral(action.primary.toString())
+                    GestureDirection.UP -> listener?.onCommitLiteral(action.upFlick.toString())
+                    GestureDirection.DOWN -> listener?.onCommitLiteral(action.subSymbol)
+                    else -> {}
+                }
+            }
+            is KeyAction.QwertyShift -> {
+                if (direction == null) {
+                    listener?.onShiftTap(eventTimeMs)
+                }
+            }
+            is KeyAction.QwertyModeSwitch -> {
+                when (direction) {
+                    null -> listener?.onSelectMode(action.targetMode)
+                    GestureDirection.DOWN -> listener?.onHideKeyboardRequest()
+                    else -> {}
+                }
+            }
             KeyAction.ReturnToBase -> {
                 if (direction == null) {
                     listener?.onReturnToBaseTap()
@@ -418,6 +469,7 @@ class KeyboardView(context: Context) : View(context) {
                 action = origin.spec.action,
                 previewMode = previewMode,
                 diagonalFlickEnabled = diagonalFlickEnabled,
+                qwertyFlickEnabled = qwertyFlickEnabled,
                 strokeDownTimeMs = strokeDownTimeMs,
                 listener = currentListener,
             )

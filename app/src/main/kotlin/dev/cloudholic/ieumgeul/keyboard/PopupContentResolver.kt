@@ -13,6 +13,7 @@ internal object PopupContentResolver {
         action: KeyAction,
         previewMode: PreviewMode,
         diagonalFlickEnabled: Boolean,
+        qwertyFlickEnabled: Boolean,
         strokeDownTimeMs: Long,
         listener: KeyboardInputListener,
     ): PopupContent? {
@@ -99,6 +100,41 @@ internal object PopupContentResolver {
             } else {
                 PopupContent.Single(action.center)
             }
+            is KeyAction.QwertyHangulConsonant -> if (showGuide && qwertyFlickEnabled) {
+                val top = if (action.shifted != action.normal) action.shifted.toString() else null
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, top, null,
+                        null, action.normal.toString(), null,
+                        null, action.subSymbol, null,
+                    ),
+                )
+            } else {
+                singleOrNull(listener.onPreviewDubeolsikConsonant(action.normal))
+            }
+            is KeyAction.QwertyHangulVowel -> if (showGuide && qwertyFlickEnabled) {
+                val top = if (action.shifted != action.normal) action.shifted.toString() else null
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, top, null,
+                        null, action.normal.toString(), null,
+                        null, action.subSymbol, null,
+                    ),
+                )
+            } else {
+                singleOrNull(listener.onPreviewDubeolsikVowel(action.normal))
+            }
+            is KeyAction.QwertyEnglishKey -> if (showGuide && qwertyFlickEnabled) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, action.upFlick.toString(), null,
+                        null, action.primary.toString(), null,
+                        null, action.subSymbol, null,
+                    ),
+                )
+            } else {
+                singleOrNull(action.primary.toString())
+            }
             else -> null
         }
     }
@@ -148,6 +184,21 @@ internal object PopupContentResolver {
             if (direction == GestureDirection.UP) PopupContent.Single("A/a") else null
         is KeyAction.SymbolTriplet ->
             action.symbolFor(direction)?.let(PopupContent::Single)
+        is KeyAction.QwertyHangulConsonant -> when (direction) {
+            GestureDirection.UP -> singleOrNull(listener.onPreviewDubeolsikConsonant(action.shifted))
+            GestureDirection.DOWN -> PopupContent.Single(action.subSymbol)
+            else -> null
+        }
+        is KeyAction.QwertyHangulVowel -> when (direction) {
+            GestureDirection.UP -> singleOrNull(listener.onPreviewDubeolsikVowel(action.shifted))
+            GestureDirection.DOWN -> PopupContent.Single(action.subSymbol)
+            else -> null
+        }
+        is KeyAction.QwertyEnglishKey -> when (direction) {
+            GestureDirection.UP -> PopupContent.Single(action.upFlick.toString())
+            GestureDirection.DOWN -> PopupContent.Single(action.subSymbol)
+            else -> null
+        }
         else -> null
     }
 

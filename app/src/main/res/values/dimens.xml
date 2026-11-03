@@ -22,4 +22,6 @@
     <dimen name="preview_vertical_gap">6dp</dimen>
     <dimen name="preview_edge_margin">4dp</dimen>
     <dimen name="preview_stroke_width">1dp</dimen>
+    <dimen name="shift_active_stroke_width">1.5dp</dimen>
+    <dimen name="shift_lock_dot_radius">2.5dp</dimen>
 </resources>

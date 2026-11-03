@@ -18,21 +18,38 @@ import dev.cloudholic.ieumgeul.model.AlphaSymbolLayouts
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardMode
+import dev.cloudholic.ieumgeul.model.PortraitEnglishVariant
 import dev.cloudholic.ieumgeul.model.PortraitHangulVariant
+import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
 import dev.cloudholic.ieumgeul.model.PreviewMode
+import dev.cloudholic.ieumgeul.model.QwertyLayouts
+import dev.cloudholic.ieumgeul.model.ShiftState
 
 /** Android IME entry point bridging [KeyboardView], [HangulEngine], and [InputConnection]. */
 class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
+
+    companion object {
+        private const val SHIFT_DOUBLE_TAP_TIMEOUT_MS = 500L
+    }
 
     private val hangulEngine = HangulEngine()
     private var keyboardView: KeyboardView? = null
     private var composingSpanObserved = false
 
     private var portraitHangulVariant: PortraitHangulVariant = PortraitHangulVariant.CHEONJIIN
+    private var portraitEnglishVariant: PortraitEnglishVariant = PortraitEnglishVariant.ABC
+    private var portraitNumberVariant: PortraitNumberVariant = PortraitNumberVariant.NUMBER_123
     private var cheonjiinVowelKey: Boolean = false
+    private var qwertyFlickEnabled: Boolean = true
     private var autoRestoreHangul: Boolean = true
     private var previewMode: PreviewMode = PreviewMode.PREVIEW_AND_GUIDE
+
     private var activeMode: KeyboardMode = KeyboardMode.HANGUL
+    private var shiftState: ShiftState = ShiftState.OFF
+    private var lastShiftTapAtMs: Long = Long.MIN_VALUE
+    private var numberQwertySecondPage: Boolean = false
+
+    override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreateInputView(): View {
         return KeyboardView(this).also { view ->
@@ -48,8 +65,13 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
         hangulEngine.finishComposing()
         composingSpanObserved = false
+
         if (activeMode == KeyboardMode.HANGUL_VOWEL) {
             activeMode = KeyboardMode.HANGUL
+        }
+
+        if (shiftState == ShiftState.ONE_SHOT) {
+            shiftState = ShiftState.OFF
         }
 
         syncKeyboardViewState()
@@ -58,6 +80,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         keyboardView?.dismissPopup()
+
         if (hangulEngine.isComposing) {
             hangulEngine.finishComposing()
             composingSpanObserved = false
@@ -107,7 +130,24 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+
+        if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            when (activeMode) {
+                KeyboardMode.HANGUL_VOWEL -> activeMode = KeyboardMode.HANGUL
+                KeyboardMode.SYMBOL_1 -> {
+                    activeMode = KeyboardMode.NUMBER
+                    numberQwertySecondPage = false
+                }
+                KeyboardMode.SYMBOL_2 -> {
+                    activeMode = KeyboardMode.NUMBER
+                    numberQwertySecondPage = true
+                }
+                else -> {}
+            }
+        }
+
         keyboardView?.refreshTheme()
+        syncKeyboardViewState()
     }
 
     override fun onConsonantTap(jamo: Char, timestampMs: Long) {
@@ -132,10 +172,21 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     override fun onDirectVowelTap(jamo: Char) {
         applyComposition(hangulEngine.tapVowel(jamo))
+
         if (activeMode == KeyboardMode.HANGUL_VOWEL && autoRestoreHangul) {
             activeMode = KeyboardMode.HANGUL
             syncKeyboardViewState()
         }
+    }
+
+    override fun onDubeolsikConsonantTap(jamo: Char) {
+        applyComposition(hangulEngine.tapDubeolsikConsonant(jamo))
+        consumeOneShotShift()
+    }
+
+    override fun onDubeolsikVowelTap(jamo: Char) {
+        applyComposition(hangulEngine.tapDubeolsikVowel(jamo))
+        consumeOneShotShift()
     }
 
     override fun onCommitLiteral(text: String) {
@@ -145,6 +196,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         composingSpanObserved = false
         ic.commitText(flushed.commitText + text, 1)
         keyboardView?.setComposingActive(false)
+        consumeOneShotShift()
     }
 
     override fun onModeSwitchTap() {
@@ -154,6 +206,50 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     override fun onModeSwitchFlick(direction: GestureDirection) {
         val nextMode = activeMode.nextOnFlick(direction) ?: return
         switchToMode(nextMode)
+    }
+
+    override fun onSelectMode(targetMode: KeyboardMode) {
+        switchToMode(targetMode)
+    }
+
+    override fun onShiftTap(timestampMs: Long) {
+        if (activeMode == KeyboardMode.NUMBER || activeMode == KeyboardMode.SYMBOL_1 || activeMode == KeyboardMode.SYMBOL_2) {
+            activeMode = KeyboardMode.NUMBER
+            numberQwertySecondPage = !numberQwertySecondPage
+
+            syncKeyboardViewState()
+            return
+        }
+
+        if (activeMode == KeyboardMode.ENGLISH_UPPER) {
+            activeMode = KeyboardMode.ENGLISH_LOWER
+            shiftState = ShiftState.OFF
+            lastShiftTapAtMs = Long.MIN_VALUE
+
+            syncKeyboardViewState()
+            return
+        }
+
+        when (shiftState) {
+            ShiftState.OFF -> {
+                shiftState = ShiftState.ONE_SHOT
+                lastShiftTapAtMs = timestampMs
+            }
+            ShiftState.ONE_SHOT -> {
+                shiftState = if (timestampMs - lastShiftTapAtMs <= SHIFT_DOUBLE_TAP_TIMEOUT_MS) {
+                    ShiftState.CAPS_LOCK
+                } else {
+                    ShiftState.OFF
+                }
+                lastShiftTapAtMs = Long.MIN_VALUE
+            }
+            ShiftState.CAPS_LOCK -> {
+                shiftState = ShiftState.OFF
+                lastShiftTapAtMs = Long.MIN_VALUE
+            }
+        }
+
+        syncKeyboardViewState()
     }
 
     override fun onEnglishCaseToggle() {
@@ -225,6 +321,20 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     override fun onPreviewDirectVowel(jamo: Char): String =
         hangulEngine.previewTapVowel(jamo)
 
+    override fun onPreviewDubeolsikConsonant(jamo: Char): String =
+        hangulEngine.previewTapDubeolsikConsonant(jamo)
+
+    override fun onPreviewDubeolsikVowel(jamo: Char): String =
+        hangulEngine.previewTapDubeolsikVowel(jamo)
+
+    private fun consumeOneShotShift() {
+        if (shiftState == ShiftState.ONE_SHOT) {
+            shiftState = ShiftState.OFF
+            lastShiftTapAtMs = Long.MIN_VALUE
+            syncKeyboardViewState()
+        }
+    }
+
     private fun switchToMode(nextMode: KeyboardMode) {
         if (activeMode == nextMode) return
 
@@ -235,24 +345,56 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         }
 
         activeMode = nextMode
+        shiftState = ShiftState.OFF
+        lastShiftTapAtMs = Long.MIN_VALUE
+        numberQwertySecondPage = false
+
         syncKeyboardViewState()
     }
 
-    private fun resolveActiveLayout(): KeyboardLayout = when (activeMode) {
-        KeyboardMode.HANGUL ->
-            HangulLayouts.consonantLayout(portraitHangulVariant, cheonjiinVowelKey)
-        KeyboardMode.HANGUL_VOWEL -> HangulLayouts.hangulVowelOnly5x3
-        KeyboardMode.ENGLISH_LOWER -> AlphaSymbolLayouts.abcLower5x3
-        KeyboardMode.ENGLISH_UPPER -> AlphaSymbolLayouts.abcUpper5x3
-        KeyboardMode.NUMBER -> AlphaSymbolLayouts.number5x3
-        KeyboardMode.SYMBOL_1 -> AlphaSymbolLayouts.symbol1_5x3
-        KeyboardMode.SYMBOL_2 -> AlphaSymbolLayouts.symbol2_5x3
+    private fun resolveActiveLayout(): KeyboardLayout {
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (isLandscape) {
+            return when (activeMode) {
+                KeyboardMode.HANGUL, KeyboardMode.HANGUL_VOWEL ->
+                    QwertyLayouts.hangul(shiftState, landscape = true)
+                KeyboardMode.ENGLISH_LOWER ->
+                    QwertyLayouts.english(shiftState, landscape = true)
+                KeyboardMode.ENGLISH_UPPER ->
+                    QwertyLayouts.english(ShiftState.CAPS_LOCK, landscape = true)
+                KeyboardMode.NUMBER, KeyboardMode.SYMBOL_1 ->
+                    QwertyLayouts.number(secondPage = numberQwertySecondPage, landscape = true)
+                KeyboardMode.SYMBOL_2 ->
+                    QwertyLayouts.number(secondPage = true, landscape = true)
+            }
+        }
+
+        return when (activeMode) {
+            KeyboardMode.HANGUL ->
+                HangulLayouts.consonantLayout(portraitHangulVariant, cheonjiinVowelKey, shiftState)
+            KeyboardMode.HANGUL_VOWEL -> HangulLayouts.hangulVowelOnly5x3
+            KeyboardMode.ENGLISH_LOWER -> when (portraitEnglishVariant) {
+                PortraitEnglishVariant.ABC -> AlphaSymbolLayouts.abcLower5x3
+                PortraitEnglishVariant.QWERTY -> QwertyLayouts.english(shiftState, landscape = false)
+            }
+            KeyboardMode.ENGLISH_UPPER -> when (portraitEnglishVariant) {
+                PortraitEnglishVariant.ABC -> AlphaSymbolLayouts.abcUpper5x3
+                PortraitEnglishVariant.QWERTY -> QwertyLayouts.english(ShiftState.CAPS_LOCK, landscape = false)
+            }
+            KeyboardMode.NUMBER -> when (portraitNumberVariant) {
+                PortraitNumberVariant.NUMBER_123 -> AlphaSymbolLayouts.number5x3
+                PortraitNumberVariant.QWERTY -> QwertyLayouts.number(secondPage = numberQwertySecondPage, landscape = false)
+            }
+            KeyboardMode.SYMBOL_1 -> AlphaSymbolLayouts.symbol1_5x3
+            KeyboardMode.SYMBOL_2 -> AlphaSymbolLayouts.symbol2_5x3
+        }
     }
 
     private fun syncKeyboardViewState() {
         keyboardView?.let { view ->
             view.previewMode = previewMode
             view.diagonalFlickEnabled = hangulEngine.settings.diagonalFlickEnabled
+            view.qwertyFlickEnabled = qwertyFlickEnabled
             view.activeMode = activeMode
             view.layout = resolveActiveLayout()
             view.setComposingActive(hangulEngine.isComposing)

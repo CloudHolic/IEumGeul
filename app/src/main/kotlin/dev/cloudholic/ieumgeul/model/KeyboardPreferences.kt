@@ -46,11 +46,35 @@ enum class KeyboardMode(val modeTokenIndex: Int) {
     }
 }
 
-/** Portrait non-QWERTY Hangul consonant grid variants. */
+/** Portrait Hangul layout variants. */
 enum class PortraitHangulVariant {
     CHEONJIIN,
     GANADA,
     QWERTY_COMPACT,
+    QWERTY,
+}
+
+/** Portrait English layout variants. */
+enum class PortraitEnglishVariant {
+    ABC,
+    QWERTY,
+}
+
+/** Portrait numeric layout variants. */
+enum class PortraitNumberVariant {
+    NUMBER_123,
+    QWERTY,
+}
+
+/** Shift state shared by Hangul and English QWERTY keyboards. */
+enum class ShiftState {
+    OFF,
+    ONE_SHOT,
+    CAPS_LOCK,
+    ;
+
+    val isShifted: Boolean
+        get() = this != OFF
 }
 
 /** Selectable keyboard color themes. */

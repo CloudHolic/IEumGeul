@@ -84,10 +84,12 @@ object HangulLayouts {
     fun consonantLayout(
         variant: PortraitHangulVariant,
         cheonjiinVowelKey: Boolean = false,
+        shiftState: ShiftState = ShiftState.OFF,
     ): KeyboardLayout = when (variant) {
         PortraitHangulVariant.CHEONJIIN -> cheonjiin6x3
         PortraitHangulVariant.GANADA -> ganada5x3(cheonjiinVowelKey)
         PortraitHangulVariant.QWERTY_COMPACT -> qwertyCompact5x3(cheonjiinVowelKey)
+        PortraitHangulVariant.QWERTY -> QwertyLayouts.hangul(shiftState, landscape = false)
     }
 
     private fun buildGanada5x3(cheonjiinVowelKey: Boolean): KeyboardLayout = KeyboardLayout(

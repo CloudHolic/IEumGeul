@@ -3,6 +3,7 @@ package dev.cloudholic.ieumgeul.keyboard
 import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.VowelElement
+import dev.cloudholic.ieumgeul.model.KeyboardMode
 
 /** Semantic input and stateless preview callbacks emitted by [KeyboardView]. */
 interface KeyboardInputListener {
@@ -11,9 +12,13 @@ interface KeyboardInputListener {
     fun onVowelElementTap(element: VowelElement)
     fun onIeuTap(timestampMs: Long)
     fun onDirectVowelTap(jamo: Char)
+    fun onDubeolsikConsonantTap(jamo: Char)
+    fun onDubeolsikVowelTap(jamo: Char)
     fun onCommitLiteral(text: String)
     fun onModeSwitchTap()
     fun onModeSwitchFlick(direction: GestureDirection)
+    fun onSelectMode(targetMode: KeyboardMode)
+    fun onShiftTap(timestampMs: Long)
     fun onEnglishCaseToggle()
     fun onReturnToBaseTap()
     fun onEnterTap()
@@ -29,4 +34,6 @@ interface KeyboardInputListener {
     fun onPreviewVowelElement(element: VowelElement): String
     fun onPreviewIeuTap(timestampMs: Long): String
     fun onPreviewDirectVowel(jamo: Char): String
+    fun onPreviewDubeolsikConsonant(jamo: Char): String
+    fun onPreviewDubeolsikVowel(jamo: Char): String
 }

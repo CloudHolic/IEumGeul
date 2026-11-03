@@ -5,6 +5,7 @@ import android.graphics.RectF
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.model.KeySpec
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
+import kotlin.math.max
 
 /** Positioned key slot pairing its [KeySpec] with hit-test and visual bounds. */
 internal class KeyCell(
@@ -15,19 +16,29 @@ internal class KeyCell(
 )
 
 /** Computes key cell bounds and hit-testing for the active [KeyboardLayout]. */
-internal class KeyGrid(context: Context) {
-    private val padHorizontalPx =
-        context.resources.getDimensionPixelSize(R.dimen.keyboard_padding_horizontal)
-    private val padVerticalPx =
-        context.resources.getDimensionPixelSize(R.dimen.keyboard_padding_vertical)
-    private val mainRowHeightPx =
-        context.resources.getDimensionPixelSize(R.dimen.keyboard_main_row_height)
-    private val utilityRowHeightPx =
-        context.resources.getDimensionPixelSize(R.dimen.keyboard_utility_row_height)
-    private val keyInsetPx = context.resources.getDimension(R.dimen.key_inset)
+internal class KeyGrid(private val context: Context) {
+    private var padHorizontalPx = 0
+    private var padVerticalPx = 0
+    private var mainRowHeightPx = 0
+    private var utilityRowHeightPx = 0
+    private var keyInsetPx = 0f
 
     val cells: List<KeyCell>
-        field = ArrayList<KeyCell>(24)
+        field = ArrayList<KeyCell>(36)
+
+    init {
+        refreshDimensions()
+    }
+
+    fun refreshDimensions() {
+        val res = context.resources
+
+        padHorizontalPx = res.getDimensionPixelSize(R.dimen.keyboard_padding_horizontal)
+        padVerticalPx = res.getDimensionPixelSize(R.dimen.keyboard_padding_vertical)
+        mainRowHeightPx = res.getDimensionPixelSize(R.dimen.keyboard_main_row_height)
+        utilityRowHeightPx = res.getDimensionPixelSize(R.dimen.keyboard_utility_row_height)
+        keyInsetPx = res.getDimension(R.dimen.key_inset)
+    }
 
     fun measureContentHeight(layout: KeyboardLayout): Int =
         padVerticalPx * 2 + mainRowHeightPx * layout.mainRows.size + utilityRowHeightPx
@@ -45,14 +56,30 @@ internal class KeyGrid(context: Context) {
             if (row.isEmpty()) continue
 
             val rowBottom = currentTop + mainRowHeightPx
-            appendRowCells(row, isUtilityRow = false, leftOrigin, usableWidth, currentTop, rowBottom)
+            appendRowCells(
+                row = row,
+                isUtilityRow = false,
+                minRowWeight = layout.minRowWeight,
+                leftOrigin = leftOrigin,
+                usableWidth = usableWidth,
+                top = currentTop,
+                bottom = rowBottom,
+            )
             currentTop = rowBottom
         }
 
         val utility = layout.utilityRow
         if (utility.isNotEmpty()) {
             val rowBottom = currentTop + utilityRowHeightPx
-            appendRowCells(utility, isUtilityRow = true, leftOrigin, usableWidth, currentTop, rowBottom)
+            appendRowCells(
+                row = utility,
+                isUtilityRow = true,
+                minRowWeight = layout.minRowWeight,
+                leftOrigin = leftOrigin,
+                usableWidth = usableWidth,
+                top = currentTop,
+                bottom = rowBottom,
+            )
         }
     }
 
@@ -68,16 +95,25 @@ internal class KeyGrid(context: Context) {
     private fun appendRowCells(
         row: List<KeySpec>,
         isUtilityRow: Boolean,
+        minRowWeight: Float,
         leftOrigin: Float,
         usableWidth: Float,
         top: Float,
         bottom: Float,
     ) {
-        val cellWidth = usableWidth / row.size
+        var rowWeightSum = 0f
+        for (i in row.indices) {
+            rowWeightSum += row[i].weight
+        }
+        if (rowWeightSum <= 0f) return
+
+        val effectiveTotalWeight = max(rowWeightSum, minRowWeight)
+        val unitWidth = usableWidth / effectiveTotalWeight
+        var cellLeft = leftOrigin + (usableWidth - rowWeightSum * unitWidth) * 0.5f
 
         for (col in row.indices) {
-            val cellLeft = leftOrigin + col * cellWidth
-            val cellRight = cellLeft + cellWidth
+            val spec = row[col]
+            val cellRight = cellLeft + spec.weight * unitWidth
             val hit = RectF(cellLeft, top, cellRight, bottom)
             val draw = RectF(
                 cellLeft + keyInsetPx,
@@ -87,6 +123,7 @@ internal class KeyGrid(context: Context) {
             )
 
             cells.add(KeyCell(row[col], isUtilityRow = isUtilityRow, hitRect = hit, drawRect=draw))
+            cellLeft = cellRight
         }
     }
 }

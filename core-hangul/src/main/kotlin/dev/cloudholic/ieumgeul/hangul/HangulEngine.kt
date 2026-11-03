@@ -251,6 +251,91 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
         return CompositionResult(commitText.toString(), renderComposing())
     }
 
+    /** Standard 2-set (두벌식) consonant input without double-tap tense conversion. */
+    fun tapDubeolsikConsonant(jamo: Char): CompositionResult {
+        requireKeyConsonant(jamo)
+
+        val commitText = StringBuilder()
+        val currentLead = lead
+        val currentMedial = medial
+
+        when {
+            currentLead == null -> {
+                if (currentMedial != Medial.None) commitText.append(renderComposing())
+
+                lead = jamo
+                medial = Medial.None
+                trail = null
+            }
+            currentMedial !is Medial.Vowel -> {
+                commitText.append(renderComposing())
+                lead = jamo
+                medial = Medial.None
+                trail = null
+            }
+            trail == null -> {
+                if (jamo in HangulConstants.trailIndex) {
+                    trail = jamo
+                } else {
+                    commitText.append(renderComposing())
+                    lead = jamo
+                    medial = Medial.None
+                    trail = null
+                }
+            }
+            else -> {
+                val compound = HangulConstants.COMPOUND_TRAIL_OF[checkNotNull(trail) to jamo]
+                if (compound != null) {
+                    trail = compound
+                } else {
+                    commitText.append(renderComposing())
+                    lead = jamo
+                    medial = Medial.None
+                    trail = null
+                }
+            }
+        }
+
+        clearTransientWindows()
+        return CompositionResult(commitText.toString(), renderComposing())
+    }
+
+    /** Standard 2-set (두벌식) vowel input supporting compound vowel pairs (ㅘ, ㅝ, ㅢ, etc.). */
+    fun tapDubeolsikVowel(jamo: Char): CompositionResult {
+        require(jamo in HangulConstants.vowelIndex) { "Not a Hangul vowel jamo: $jamo" }
+
+        val commitText = StringBuilder()
+        val currentMedial = medial
+
+        when {
+            trail != null -> {
+                applyLiaison(commitText)
+                medial = Medial.Vowel(jamo)
+            }
+            currentMedial == Medial.None -> {
+                medial = Medial.Vowel(jamo)
+            }
+            currentMedial is Medial.Vowel -> {
+                val compound = HangulConstants.DUBEOLSIK_COMPOUND_VOWEL_OF[currentMedial.jamo to jamo]
+                if (compound != null) {
+                    medial = Medial.Vowel(compound)
+                } else {
+                    commitText.append(renderComposing())
+                    clearSyllable()
+                    medial = Medial.Vowel(jamo)
+                }
+            }
+            else -> {
+                commitText.append(renderComposing())
+                clearSyllable()
+                medial = Medial.Vowel(jamo)
+            }
+        }
+
+        clearTransientWindows()
+        return CompositionResult(commitText.toString(), renderComposing())
+    }
+
     /** Backspace inside the composing region. */
     fun backspace(): BackspaceResult {
         val currentTrail = trail
@@ -307,6 +392,14 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
     /** Non-mutating preview of [tapVowel]. */
     fun previewTapVowel(jamo: Char): String =
         previewOutcome { tapVowel(jamo) }
+
+    /** Non-mutating preview of [tapDubeolsikConsonant]. */
+    fun previewTapDubeolsikConsonant(jamo: Char): String =
+        previewOutcome { tapDubeolsikConsonant(jamo) }
+
+    /** Non-mutating preview of [tapDubeolsikVowel]. */
+    fun previewTapDubeolsikVowel(jamo: Char): String =
+        previewOutcome { tapDubeolsikVowel(jamo) }
 
     private inline fun previewOutcome(block: () -> CompositionResult): String {
         val savedLead = lead

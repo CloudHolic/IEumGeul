@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.KeyRole
+import dev.cloudholic.ieumgeul.model.ShiftState
 
 /** Stateless-per-frame Canvas renderer for the keyboard surface and keycaps. */
 internal class KeyboardRenderer(context: Context) {
@@ -24,9 +25,15 @@ internal class KeyboardRenderer(context: Context) {
     private val utilityTextSizePx = context.resources.getDimension(R.dimen.key_utility_text_size)
     private val compactTextSizePx = context.resources.getDimension(R.dimen.key_compact_text_size)
     private val subTextSizePx = context.resources.getDimension(R.dimen.key_sub_text_size)
+    private val shiftStrokeWidthPx = context.resources.getDimension(R.dimen.shift_active_stroke_width)
+    private val shiftLockDotRadiusPx = context.resources.getDimension(R.dimen.shift_lock_dot_radius)
     private val nextSyllableLabel = context.resources.getString(R.string.key_next_syllable)
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val shiftStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = shiftStrokeWidthPx
+    }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT
@@ -141,6 +148,11 @@ internal class KeyboardRenderer(context: Context) {
                 return
             }
 
+            is KeyAction.QwertyShift -> {
+                drawShiftKey(canvas, cell.drawRect, action.state, palette)
+                return
+            }
+
             else -> {}
         }
 
@@ -154,7 +166,25 @@ internal class KeyboardRenderer(context: Context) {
         }
 
         drawCenteredText(canvas, displayLabel, cell.drawRect)
+        drawTopRightLabel(canvas, spec.topRightLabel, cell.drawRect, palette)
         drawSubLabel(canvas, spec.subLabel, cell.drawRect, palette)
+    }
+
+    private fun drawTopRightLabel(
+        canvas: Canvas,
+        topRightLabel: String?,
+        rect: RectF,
+        palette: KeyboardPalette,
+    ) {
+        if (topRightLabel == null) return
+
+        subLabelPaint.color = palette.keySubText
+        canvas.drawText(
+            topRightLabel,
+            rect.right - keyInsetPx * 1.5f,
+            rect.top + keyInsetPx * 1.2f - subLabelPaint.ascent(),
+            subLabelPaint,
+        )
     }
 
     private fun drawSubLabel(
@@ -288,6 +318,37 @@ internal class KeyboardRenderer(context: Context) {
 
         val centerBaseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
         canvas.drawText(action.center, rect.centerX(), centerBaseline, labelPaint)
+        labelPaint.isFakeBoldText = false
+    }
+
+    private fun drawShiftKey(
+        canvas: Canvas,
+        rect: RectF,
+        state: ShiftState,
+        palette: KeyboardPalette,
+    ) {
+        val active = state.isShifted
+        if (active) {
+            shiftStrokePaint.color = palette.accentHighlight
+            canvas.drawRoundRect(rect, keyCornerRadiusPx, keyCornerRadiusPx, shiftStrokePaint)
+        }
+
+        if (state == ShiftState.CAPS_LOCK) {
+            bgPaint.color = palette.accentHighlight
+            canvas.drawCircle(
+                rect.left + keyInsetPx * 2.5f,
+                rect.top + keyInsetPx * 2.5f,
+                shiftLockDotRadiusPx,
+                bgPaint,
+            )
+        }
+
+        labelPaint.textAlign = Paint.Align.CENTER
+        labelPaint.isFakeBoldText = active
+        labelPaint.textSize = mainTextSizePx
+        labelPaint.color = if (active) palette.accentHighlight else palette.keyText
+
+        drawCenteredText(canvas, "⇧", rect)
         labelPaint.isFakeBoldText = false
     }
 }

@@ -68,6 +68,28 @@ sealed interface KeyAction {
         }
     }
 
+    data class QwertyHangulConsonant(
+        val normal: Char,
+        val shifted: Char,
+        val subSymbol: String,
+    ) : KeyAction
+
+    data class QwertyHangulVowel(
+        val normal: Char,
+        val shifted: Char,
+        val subSymbol: String,
+    ) : KeyAction
+
+    data class QwertyEnglishKey(
+        val primary: Char,
+        val upFlick: Char,
+        val subSymbol: String,
+    ) : KeyAction
+
+    data class QwertyShift(val state: ShiftState) : KeyAction
+
+    data class QwertyModeSwitch(val targetMode: KeyboardMode) : KeyAction
+
     data object ReturnToBase : KeyAction
     data object Menu : KeyAction
     data object ModeSwitch : KeyAction
@@ -80,7 +102,9 @@ sealed interface KeyAction {
 data class KeySpec(
     val label: String,
     val subLabel: String? = null,
+    val topRightLabel: String? = null,
     val role: KeyRole = KeyRole.CHARACTER,
+    val weight: Float = 1f,
     val action: KeyAction,
 )
 
@@ -88,5 +112,6 @@ data class KeySpec(
 data class KeyboardLayout(
     val mainRows: List<List<KeySpec>>,
     val utilityRow: List<KeySpec>,
+    val minRowWeight: Float = 0f,
 )
 

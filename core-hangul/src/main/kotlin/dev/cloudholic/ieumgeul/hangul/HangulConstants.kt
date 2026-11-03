@@ -88,4 +88,14 @@ internal object HangulConstants {
         ('ㅜ' to GestureDirection.UP) to 'ㅟ',
         ('ㅝ' to GestureDirection.DOWN) to 'ㅞ',
     )
+
+    val DUBEOLSIK_COMPOUND_VOWEL_OF: Map<Pair<Char, Char>, Char> = mapOf(
+        ('ㅗ' to 'ㅏ') to 'ㅘ',
+        ('ㅗ' to 'ㅐ') to 'ㅙ',
+        ('ㅗ' to 'ㅣ') to 'ㅚ',
+        ('ㅜ' to 'ㅓ') to 'ㅝ',
+        ('ㅜ' to 'ㅔ') to 'ㅞ',
+        ('ㅜ' to 'ㅣ') to 'ㅟ',
+        ('ㅡ' to 'ㅣ') to 'ㅢ',
+    )
 }
