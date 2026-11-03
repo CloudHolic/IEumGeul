@@ -36,7 +36,12 @@ object HangulLayouts {
                 consonant('ㅌ', "7"),
                 consonant('ㅍ', "8"),
                 consonant('ㅎ', "9"),
-                KeySpec(label = ".,?!", subLabel = "0", action = KeyAction.PunctuationFlick),
+                KeySpec(
+                    label = ".,?!",
+                    subLabel = "0",
+                    longPressAction = KeyAction.CommitText("0"),
+                    action = KeyAction.PunctuationFlick,
+                ),
                 vowelElement("ㅡ", VowelElement.EU),
             ),
         ),
@@ -68,6 +73,40 @@ object HangulLayouts {
             ),
         ),
         utilityRow = defaultUtilityRow,
+    )
+
+    val symbolBoard5x4: KeyboardLayout = KeyboardLayout(
+        mainRows = listOf(
+            listOf(
+                symbol("-"),
+                symbol("_"),
+                symbol(":"),
+                symbol(";"),
+                symbol("~"),
+            ),
+            listOf(
+                symbol("("),
+                symbol(")"),
+                symbol("^"),
+                symbol("*"),
+                KeySpec(label = "↺", role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase),
+            ),
+            listOf(
+                symbol("'"),
+                symbol("\""),
+                symbol("&"),
+                symbol("@"),
+                symbol("#"),
+            ),
+            listOf(
+                symbol("/"),
+                symbol("."),
+                symbol(","),
+                symbol("?"),
+                symbol("!"),
+            ),
+        ),
+        utilityRow = emptyList(),
     )
 
     private val ganada5x3Ieu: KeyboardLayout = buildGanada5x3(cheonjiinVowelKey = false)
@@ -147,7 +186,12 @@ object HangulLayouts {
     )
 
     private fun consonant(jamo: Char, subLabel: String): KeySpec =
-        KeySpec(label = jamo.toString(), subLabel = subLabel, action = KeyAction.Consonant(jamo))
+        KeySpec(
+            label = jamo.toString(),
+            subLabel = subLabel,
+            longPressAction = longPressActionFor(subLabel),
+            action = KeyAction.Consonant(jamo),
+        )
 
     private fun vowelElement(label: String, element: VowelElement): KeySpec =
         KeySpec(label = label, action = KeyAction.VowelElementKey(element))
@@ -157,8 +201,27 @@ object HangulLayouts {
 
     private fun compactVowelKey(cheonjiinVowelKey: Boolean, subLabel: String): KeySpec =
         if (cheonjiinVowelKey) {
-            KeySpec(label = "ㅣ·ㅡ", subLabel = subLabel, action = KeyAction.HangulCheonjiinCompound)
+            KeySpec(
+                label = "ㅣ·ㅡ",
+                subLabel = subLabel,
+                longPressAction = longPressActionFor(subLabel),
+                action = KeyAction.HangulCheonjiinCompound,
+            )
         } else {
-            KeySpec(label = "ㅣㅡ", subLabel = subLabel, action = KeyAction.HangulIeuVowel)
+            KeySpec(
+                label = "ㅣㅡ",
+                subLabel = subLabel,
+                longPressAction = longPressActionFor(subLabel),
+                action = KeyAction.HangulIeuVowel,
+            )
         }
+
+    private fun longPressActionFor(subLabel: String): KeyAction? = when {
+        subLabel.length == 1 && subLabel[0] in '0'..'9' -> KeyAction.CommitText(subLabel)
+        subLabel == "~" -> KeyAction.OpenSymbolBoard
+        else -> null
+    }
+
+    private fun symbol(text: String): KeySpec =
+        KeySpec(label = text, action = KeyAction.CommitText(text))
 }

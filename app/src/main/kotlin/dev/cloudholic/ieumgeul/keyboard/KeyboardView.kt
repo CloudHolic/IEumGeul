@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowInsets
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.hangul.FlickRelease
@@ -81,6 +82,7 @@ class KeyboardView(context: Context) : View(context) {
     private var lockedDirection: GestureDirection? = null
     private var leftStartKey = false
     private var backspaceRepeated = false
+    private var longPressTriggered = false
 
     private val backspaceRepeatRunnable = object : Runnable {
         override fun run() {
@@ -89,6 +91,30 @@ class KeyboardView(context: Context) : View(context) {
             backspaceRepeated = true
             listener?.onBackspaceTap()
             postDelayed(this, BACKSPACE_REPEAT_INTERVAL_MS)
+        }
+    }
+
+    private val longPressRunnable = object : Runnable {
+        override fun run() {
+            val cell = startCell ?: return
+            val longPressAction = cell.spec.longPressAction ?: return
+
+            when (cell.spec.action) {
+                is KeyAction.QwertyHangulConsonant,
+                is KeyAction.QwertyHangulVowel,
+                is KeyAction.QwertyEnglishKey,
+                -> if (!qwertyFlickEnabled) return
+                else -> {}
+            }
+
+            longPressTriggered = true
+            previewPopup.dismiss()
+
+            when (longPressAction) {
+                is KeyAction.CommitText -> listener?.onCommitLiteral(longPressAction.text)
+                KeyAction.OpenSymbolBoard -> listener?.onOpenSymbolBoard()
+                else -> {}
+            }
         }
     }
 
@@ -223,6 +249,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun startStroke(pointerId: Int, x: Float, y: Float, downTimeMs: Long) {
         removeCallbacks(backspaceRepeatRunnable)
+        removeCallbacks(longPressRunnable)
 
         val cell = grid.findCellAt(x, y)
         activePointerId = pointerId
@@ -234,9 +261,13 @@ class KeyboardView(context: Context) : View(context) {
         lockedDirection = null
         leftStartKey = false
         backspaceRepeated = false
+        longPressTriggered = false
 
         if (cell?.spec?.action == KeyAction.Backspace) {
             postDelayed(backspaceRepeatRunnable, BACKSPACE_REPEAT_INITIAL_DELAY_MS)
+        }
+        if (cell?.spec?.longPressAction != null) {
+            postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
         }
 
         refreshPopup()
@@ -244,6 +275,8 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun updateStroke(x: Float, y: Float) {
+        if (longPressTriggered) return
+
         val origin = startCell ?: return
         val prevDirection = lockedDirection
         val prevHighlight = targetHighlightCell
@@ -268,6 +301,7 @@ class KeyboardView(context: Context) : View(context) {
             }
             if (lockedDirection != null) {
                 removeCallbacks(backspaceRepeatRunnable)
+                removeCallbacks(longPressRunnable)
             }
         }
 
@@ -287,11 +321,13 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun finishStroke(upX: Float, upY: Float, eventTimeMs: Long) {
         removeCallbacks(backspaceRepeatRunnable)
+        removeCallbacks(longPressRunnable)
 
         val origin = startCell
         val direction = lockedDirection
         val hadLeftStart = leftStartKey
         val hadBackspaceResult = backspaceRepeated
+        val hadLongPressResult = longPressTriggered
 
         activePointerId = MotionEvent.INVALID_POINTER_ID
         startCell = null
@@ -299,11 +335,13 @@ class KeyboardView(context: Context) : View(context) {
         lockedDirection = null
         leftStartKey = false
         backspaceRepeated = false
+        longPressTriggered = false
 
         previewPopup.dismiss()
         invalidate()
 
         if (origin == null) return
+        if (hadLongPressResult) return
 
         when (val action = origin.spec.action) {
             is KeyAction.Consonant -> {
@@ -436,11 +474,13 @@ class KeyboardView(context: Context) : View(context) {
                     listener?.onBackspaceTap()
                 }
             }
+            KeyAction.OpenSymbolBoard -> {}
         }
     }
 
     private fun cancelStroke() {
         removeCallbacks(backspaceRepeatRunnable)
+        removeCallbacks(longPressRunnable)
 
         activePointerId = MotionEvent.INVALID_POINTER_ID
         startCell = null
@@ -448,6 +488,7 @@ class KeyboardView(context: Context) : View(context) {
         lockedDirection = null
         leftStartKey = false
         backspaceRepeated = false
+        longPressTriggered = false
 
         previewPopup.dismiss()
         invalidate()

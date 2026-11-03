@@ -41,7 +41,8 @@ internal class KeyGrid(private val context: Context) {
     }
 
     fun measureContentHeight(layout: KeyboardLayout): Int =
-        padVerticalPx * 2 + mainRowHeightPx * layout.mainRows.size + utilityRowHeightPx
+        padVerticalPx * 2 + mainRowHeightPx * layout.mainRows.size +
+            if (layout.utilityRow.isNotEmpty()) utilityRowHeightPx else 0
 
     fun rebuild(layout: KeyboardLayout, viewWidth: Int) {
         cells.clear()

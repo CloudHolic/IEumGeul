@@ -6,6 +6,7 @@ import dev.cloudholic.ieumgeul.hangul.GestureDirection
 enum class KeyboardMode(val modeTokenIndex: Int) {
     HANGUL(2),
     HANGUL_VOWEL(2),
+    SYMBOL_BOARD(2),
     ENGLISH_LOWER(1),
     ENGLISH_UPPER(1),
     NUMBER(0),
@@ -14,10 +15,10 @@ enum class KeyboardMode(val modeTokenIndex: Int) {
     ;
 
     val isHangul: Boolean
-        get() = this == HANGUL || this == HANGUL_VOWEL
+        get() = this == HANGUL || this == HANGUL_VOWEL || this == SYMBOL_BOARD
 
     fun nextOnTap(): KeyboardMode = when (this) {
-        HANGUL, HANGUL_VOWEL -> ENGLISH_LOWER
+        HANGUL, HANGUL_VOWEL, SYMBOL_BOARD -> ENGLISH_LOWER
         ENGLISH_LOWER, ENGLISH_UPPER -> NUMBER
         NUMBER -> SYMBOL_1
         SYMBOL_1, SYMBOL_2 -> HANGUL

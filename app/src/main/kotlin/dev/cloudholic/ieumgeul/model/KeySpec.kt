@@ -90,6 +90,7 @@ sealed interface KeyAction {
 
     data class QwertyModeSwitch(val targetMode: KeyboardMode) : KeyAction
 
+    data object OpenSymbolBoard : KeyAction
     data object ReturnToBase : KeyAction
     data object Menu : KeyAction
     data object ModeSwitch : KeyAction
@@ -106,6 +107,7 @@ data class KeySpec(
     val role: KeyRole = KeyRole.CHARACTER,
     val weight: Float = 1f,
     val action: KeyAction,
+    val longPressAction: KeyAction? = null,
 )
 
 /** Grid definition pairing the upper character rows with the bottom utility bar. */

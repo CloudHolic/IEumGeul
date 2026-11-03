@@ -66,7 +66,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         hangulEngine.finishComposing()
         composingSpanObserved = false
 
-        if (activeMode == KeyboardMode.HANGUL_VOWEL) {
+        if (activeMode == KeyboardMode.HANGUL_VOWEL || activeMode == KeyboardMode.SYMBOL_BOARD) {
             activeMode = KeyboardMode.HANGUL
         }
 
@@ -133,7 +133,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
         if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             when (activeMode) {
-                KeyboardMode.HANGUL_VOWEL -> activeMode = KeyboardMode.HANGUL
+                KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD -> activeMode = KeyboardMode.HANGUL
                 KeyboardMode.SYMBOL_1 -> {
                     activeMode = KeyboardMode.NUMBER
                     numberQwertySecondPage = false
@@ -197,6 +197,10 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         ic.commitText(flushed.commitText + text, 1)
         keyboardView?.setComposingActive(false)
         consumeOneShotShift()
+
+        if (activeMode == KeyboardMode.SYMBOL_BOARD && autoRestoreHangul) {
+            switchToMode(KeyboardMode.HANGUL)
+        }
     }
 
     override fun onModeSwitchTap() {
@@ -257,8 +261,9 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     }
 
     override fun onReturnToBaseTap() {
-        if (activeMode == KeyboardMode.HANGUL_VOWEL) {
-            switchToMode(KeyboardMode.HANGUL)
+        when (activeMode) {
+            KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD -> switchToMode(KeyboardMode.HANGUL)
+            else -> {}
         }
     }
 
@@ -301,6 +306,12 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     override fun onHideKeyboardRequest() {
         requestHideSelf(0)
+    }
+
+    override fun onOpenSymbolBoard() {
+        if (activeMode == KeyboardMode.HANGUL) {
+            switchToMode(KeyboardMode.SYMBOL_BOARD)
+        }
     }
 
     override fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String =
@@ -356,7 +367,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (isLandscape) {
             return when (activeMode) {
-                KeyboardMode.HANGUL, KeyboardMode.HANGUL_VOWEL ->
+                KeyboardMode.HANGUL, KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD ->
                     QwertyLayouts.hangul(shiftState, landscape = true)
                 KeyboardMode.ENGLISH_LOWER ->
                     QwertyLayouts.english(shiftState, landscape = true)
@@ -373,6 +384,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
             KeyboardMode.HANGUL ->
                 HangulLayouts.consonantLayout(portraitHangulVariant, cheonjiinVowelKey, shiftState)
             KeyboardMode.HANGUL_VOWEL -> HangulLayouts.hangulVowelOnly5x3
+            KeyboardMode.SYMBOL_BOARD -> HangulLayouts.symbolBoard5x4
             KeyboardMode.ENGLISH_LOWER -> when (portraitEnglishVariant) {
                 PortraitEnglishVariant.ABC -> AlphaSymbolLayouts.abcLower5x3
                 PortraitEnglishVariant.QWERTY -> QwertyLayouts.english(shiftState, landscape = false)

@@ -24,6 +24,7 @@ interface KeyboardInputListener {
     fun onEnterTap()
     fun onBackspaceTap()
     fun onHideKeyboardRequest()
+    fun onOpenSymbolBoard()
 
     fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
     fun onPreviewConsonantFlick(

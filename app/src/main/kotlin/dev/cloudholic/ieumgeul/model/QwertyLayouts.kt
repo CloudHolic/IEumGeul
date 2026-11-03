@@ -266,6 +266,7 @@ object QwertyLayouts {
         return KeySpec(
             label = active.toString(),
             subLabel = subSymbol,
+            longPressAction = KeyAction.CommitText(subSymbol),
             action = KeyAction.QwertyHangulConsonant(
                 normal = active,
                 shifted = tense,
@@ -283,6 +284,7 @@ object QwertyLayouts {
         return KeySpec(
             label = active.toString(),
             subLabel = subSymbol,
+            longPressAction = KeyAction.CommitText(subSymbol),
             action = KeyAction.QwertyHangulVowel(
                 normal = active,
                 shifted = shiftedVowel,
@@ -303,6 +305,7 @@ object QwertyLayouts {
             label = primary.toString(),
             subLabel = subSymbol,
             topRightLabel = if (shifted) null else hangulLegend,
+            longPressAction = KeyAction.CommitText(subSymbol),
             action = KeyAction.QwertyEnglishKey(
                 primary = primary,
                 upFlick = upFlick,
