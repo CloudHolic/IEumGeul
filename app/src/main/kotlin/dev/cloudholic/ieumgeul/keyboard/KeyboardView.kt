@@ -13,6 +13,7 @@ import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
+import dev.cloudholic.ieumgeul.model.KeyboardMode
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.ThemePreset
 
@@ -50,6 +51,14 @@ class KeyboardView(context: Context) : View(context) {
         }
 
     var diagonalFlickEnabled: Boolean = false
+
+    var activeMode: KeyboardMode = KeyboardMode.HANGUL
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
 
     private var themePreset: ThemePreset = ThemePreset.SYSTEM_DYNAMIC
     private var palette: KeyboardPalette = KeyboardTheme.resolve(context, themePreset)
@@ -131,7 +140,15 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        renderer.draw(canvas, grid.cells, palette, composingActive, startCell, targetHighlightCell)
+        renderer.draw(
+            canvas = canvas,
+            cells = grid.cells,
+            palette = palette,
+            composingActive = composingActive,
+            activeModeIndex = activeMode.modeTokenIndex,
+            startCell = startCell,
+            targetHighlightCell = targetHighlightCell,
+        )
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -230,7 +247,7 @@ class KeyboardView(context: Context) : View(context) {
             val dx = x - downX
             val dy = y - downY
             lockedDirection = when (origin.spec.action) {
-                is KeyAction.Consonant, KeyAction.HangulIeuVowel ->
+                is KeyAction.Consonant, KeyAction.HangulIeuVowel, is KeyAction.NineWayFlick ->
                     TouchGestureClassifier.classifyEightWay(dx, dy, flickThresholdPx)
                 else -> TouchGestureClassifier.classifyFourWay(dx, dy, flickThresholdPx)
             }
@@ -316,6 +333,25 @@ class KeyboardView(context: Context) : View(context) {
             }
             KeyAction.PunctuationFlick -> {
                 val symbol = KeyAction.PunctuationFlick.symbolFor(direction)
+                if (symbol != null) listener?.onCommitLiteral(symbol)
+            }
+            is KeyAction.CommitText -> {
+                if (direction == null) {
+                    listener?.onCommitLiteral(action.text)
+                }
+            }
+            is KeyAction.NineWayFlick -> {
+                listener?.onCommitLiteral(action.symbolFor(direction))
+            }
+            is KeyAction.CaseTogglePunctuation -> {
+                when (direction) {
+                    null -> listener?.onCommitLiteral(action.symbol)
+                    GestureDirection.UP -> listener?.onEnglishCaseToggle()
+                    else -> {}
+                }
+            }
+            is KeyAction.SymbolTriplet -> {
+                val symbol = action.symbolFor(direction)
                 if (symbol != null) listener?.onCommitLiteral(symbol)
             }
             KeyAction.ReturnToBase -> {

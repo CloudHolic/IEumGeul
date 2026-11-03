@@ -14,6 +14,7 @@ interface KeyboardInputListener {
     fun onCommitLiteral(text: String)
     fun onModeSwitchTap()
     fun onModeSwitchFlick(direction: GestureDirection)
+    fun onEnglishCaseToggle()
     fun onReturnToBaseTap()
     fun onEnterTap()
     fun onBackspaceTap()

@@ -14,8 +14,10 @@ import dev.cloudholic.ieumgeul.hangul.HangulEngine
 import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.keyboard.KeyboardInputListener
 import dev.cloudholic.ieumgeul.keyboard.KeyboardView
+import dev.cloudholic.ieumgeul.model.AlphaSymbolLayouts
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
+import dev.cloudholic.ieumgeul.model.KeyboardMode
 import dev.cloudholic.ieumgeul.model.PortraitHangulVariant
 import dev.cloudholic.ieumgeul.model.PreviewMode
 
@@ -30,12 +32,13 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     private var cheonjiinVowelKey: Boolean = false
     private var autoRestoreHangul: Boolean = true
     private var previewMode: PreviewMode = PreviewMode.PREVIEW_AND_GUIDE
-    private var showingVowelOnlyPanel: Boolean = false
+    private var activeMode: KeyboardMode = KeyboardMode.HANGUL
 
     override fun onCreateInputView(): View {
         return KeyboardView(this).also { view ->
             view.listener = this
             keyboardView = view
+
             syncKeyboardViewState()
         }
     }
@@ -45,7 +48,10 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
         hangulEngine.finishComposing()
         composingSpanObserved = false
-        showingVowelOnlyPanel = false
+        if (activeMode == KeyboardMode.HANGUL_VOWEL) {
+            activeMode = KeyboardMode.HANGUL
+        }
+
         syncKeyboardViewState()
         keyboardView?.refreshTheme()
     }
@@ -126,8 +132,8 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     override fun onDirectVowelTap(jamo: Char) {
         applyComposition(hangulEngine.tapVowel(jamo))
-        if (showingVowelOnlyPanel && autoRestoreHangul) {
-            showingVowelOnlyPanel = false
+        if (activeMode == KeyboardMode.HANGUL_VOWEL && autoRestoreHangul) {
+            activeMode = KeyboardMode.HANGUL
             syncKeyboardViewState()
         }
     }
@@ -142,23 +148,21 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     }
 
     override fun onModeSwitchTap() {
-        if (showingVowelOnlyPanel) {
-            showingVowelOnlyPanel = false
-            syncKeyboardViewState()
-        }
+        switchToMode(activeMode.nextOnTap())
     }
 
     override fun onModeSwitchFlick(direction: GestureDirection) {
-        if (direction == GestureDirection.RIGHT) {
-            showingVowelOnlyPanel = !showingVowelOnlyPanel
-            syncKeyboardViewState()
-        }
+        val nextMode = activeMode.nextOnFlick(direction) ?: return
+        switchToMode(nextMode)
+    }
+
+    override fun onEnglishCaseToggle() {
+        switchToMode(activeMode.toggleEnglishCase())
     }
 
     override fun onReturnToBaseTap() {
-        if (showingVowelOnlyPanel) {
-            showingVowelOnlyPanel = false
-            syncKeyboardViewState()
+        if (activeMode == KeyboardMode.HANGUL_VOWEL) {
+            switchToMode(KeyboardMode.HANGUL)
         }
     }
 
@@ -221,17 +225,35 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     override fun onPreviewDirectVowel(jamo: Char): String =
         hangulEngine.previewTapVowel(jamo)
 
-    private fun resolveActiveLayout(): KeyboardLayout =
-        if (showingVowelOnlyPanel) {
-            HangulLayouts.hangulVowelOnly5x3
-        } else {
-            HangulLayouts.consonantLayout(portraitHangulVariant, cheonjiinVowelKey)
+    private fun switchToMode(nextMode: KeyboardMode) {
+        if (activeMode == nextMode) return
+
+        if (!nextMode.isHangul && hangulEngine.isComposing) {
+            val flushed = hangulEngine.finishComposing()
+            composingSpanObserved = false
+            applyComposition(flushed)
         }
+
+        activeMode = nextMode
+        syncKeyboardViewState()
+    }
+
+    private fun resolveActiveLayout(): KeyboardLayout = when (activeMode) {
+        KeyboardMode.HANGUL ->
+            HangulLayouts.consonantLayout(portraitHangulVariant, cheonjiinVowelKey)
+        KeyboardMode.HANGUL_VOWEL -> HangulLayouts.hangulVowelOnly5x3
+        KeyboardMode.ENGLISH_LOWER -> AlphaSymbolLayouts.abcLower5x3
+        KeyboardMode.ENGLISH_UPPER -> AlphaSymbolLayouts.abcUpper5x3
+        KeyboardMode.NUMBER -> AlphaSymbolLayouts.number5x3
+        KeyboardMode.SYMBOL_1 -> AlphaSymbolLayouts.symbol1_5x3
+        KeyboardMode.SYMBOL_2 -> AlphaSymbolLayouts.symbol2_5x3
+    }
 
     private fun syncKeyboardViewState() {
         keyboardView?.let { view ->
             view.previewMode = previewMode
             view.diagonalFlickEnabled = hangulEngine.settings.diagonalFlickEnabled
+            view.activeMode = activeMode
             view.layout = resolveActiveLayout()
             view.setComposingActive(hangulEngine.isComposing)
         }

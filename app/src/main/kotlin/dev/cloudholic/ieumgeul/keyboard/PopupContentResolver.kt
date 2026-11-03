@@ -71,6 +71,34 @@ internal object PopupContentResolver {
                 singleOrNull(listener.onPreviewVowelElement(action.element))
             is KeyAction.DirectVowel ->
                 singleOrNull(listener.onPreviewDirectVowel(action.jamo))
+            is KeyAction.CommitText -> singleOrNull(action.text)
+            is KeyAction.NineWayFlick -> if (showGuide) {
+                PopupContent.GuideGrid(Array(9) { action.cells[it] })
+            } else {
+                PopupContent.Single(action.symbolFor(null))
+            }
+            is KeyAction.CaseTogglePunctuation -> if (showGuide) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, "A/a", null,
+                        null, action.symbol, null,
+                        null, null, null,
+                    ),
+                )
+            } else {
+                PopupContent.Single(action.symbol)
+            }
+            is KeyAction.SymbolTriplet -> if (showGuide) {
+                PopupContent.GuideGrid(
+                    arrayOf(
+                        null, null, null,
+                        action.left, action.center, action.right,
+                        null, action.down, null,
+                    ),
+                )
+            } else {
+                PopupContent.Single(action.center)
+            }
             else -> null
         }
     }
@@ -114,6 +142,12 @@ internal object PopupContentResolver {
         }
         KeyAction.PunctuationFlick ->
             KeyAction.PunctuationFlick.symbolFor(direction)?.let(PopupContent::Single)
+        is KeyAction.NineWayFlick ->
+            PopupContent.Single(action.symbolFor(direction))
+        is KeyAction.CaseTogglePunctuation ->
+            if (direction == GestureDirection.UP) PopupContent.Single("A/a") else null
+        is KeyAction.SymbolTriplet ->
+            action.symbolFor(direction)?.let(PopupContent::Single)
         else -> null
     }
 

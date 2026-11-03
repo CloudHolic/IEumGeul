@@ -14,7 +14,6 @@ internal class KeyboardRenderer(context: Context) {
 
     companion object {
         private val MODE_TOKENS = arrayOf("1", "A", "가", "★")
-        private const val ACTIVE_MODE_INDEX = 2
         private val IEU_TOKENS = arrayOf("ㅣ", "ㅡ")
         private val CHEONJIIN_COMPOUND_TOKENS = arrayOf("ㅣ", "·", "ㅡ")
     }
@@ -42,12 +41,21 @@ internal class KeyboardRenderer(context: Context) {
         cells: List<KeyCell>,
         palette: KeyboardPalette,
         composingActive: Boolean,
+        activeModeIndex: Int,
         startCell: KeyCell?,
         targetHighlightCell: KeyCell?,
     ) {
         canvas.drawColor(palette.keyboardBackground)
         for (i in cells.indices) {
-            drawCell(canvas, cells[i], palette, composingActive, startCell, targetHighlightCell)
+            drawCell(
+                canvas = canvas,
+                cell = cells[i],
+                palette = palette,
+                composingActive = composingActive,
+                activeModeIndex = activeModeIndex,
+                startCell = startCell,
+                targetHighlightCell = targetHighlightCell,
+            )
         }
     }
 
@@ -56,6 +64,7 @@ internal class KeyboardRenderer(context: Context) {
         cell: KeyCell,
         palette: KeyboardPalette,
         composingActive: Boolean,
+        activeModeIndex: Int,
         startCell: KeyCell?,
         targetHighlightCell: KeyCell?,
     ) {
@@ -73,13 +82,13 @@ internal class KeyboardRenderer(context: Context) {
         }
         canvas.drawRoundRect(cell.drawRect, keyCornerRadiusPx, keyCornerRadiusPx, bgPaint)
 
-        when (spec.action) {
+        when (val action = spec.action) {
             KeyAction.ModeSwitch -> {
                 drawAccentedTokenRow(
                     canvas = canvas,
                     rect = cell.drawRect,
                     tokens = MODE_TOKENS,
-                    activeIndex = ACTIVE_MODE_INDEX,
+                    activeIndex = activeModeIndex,
                     textSizePx = compactTextSizePx,
                     accentColor = palette.accentHighlight,
                     inactiveColor = palette.keySubText,
@@ -114,6 +123,20 @@ internal class KeyboardRenderer(context: Context) {
                     inactiveColor = palette.keyText,
                     gapRatio = 0.08f,
                 )
+                drawSubLabel(canvas, spec.subLabel, cell.drawRect, palette)
+                return
+            }
+
+            is KeyAction.NineWayFlick -> {
+                if (spec.label.length == 3) {
+                    drawThreeCharBundle(canvas, cell.drawRect, spec.label, palette)
+                    drawSubLabel(canvas, spec.subLabel, cell.drawRect, palette)
+                    return
+                }
+            }
+
+            is KeyAction.SymbolTriplet -> {
+                drawSymbolTriplet(canvas, cell.drawRect, action, palette)
                 drawSubLabel(canvas, spec.subLabel, cell.drawRect, palette)
                 return
             }
@@ -210,6 +233,61 @@ internal class KeyboardRenderer(context: Context) {
         }
 
         labelPaint.textAlign = Paint.Align.CENTER
+        labelPaint.isFakeBoldText = false
+    }
+
+    private fun drawThreeCharBundle(
+        canvas: Canvas,
+        rect: RectF,
+        label: String,
+        palette: KeyboardPalette,
+    ) {
+        val textSizePx = mainTextSizePx * 0.85f
+        val gap = textSizePx * 0.10f
+        labelPaint.textSize = textSizePx
+
+        var totalWidth = gap * 2f
+        for (i in 0 until 3) {
+            labelPaint.isFakeBoldText = i == 1
+            totalWidth += labelPaint.measureText(label, i, i + 1)
+        }
+        labelPaint.textAlign = Paint.Align.LEFT
+
+        var x = rect.centerX() - totalWidth * 0.5f
+        val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+        for (i in 0 until 3) {
+            val active = i == 1
+            labelPaint.isFakeBoldText = active
+            labelPaint.color = if (active) palette.accentHighlight else palette.keyText
+            canvas.drawText(label, i, i + 1, x, baseline, labelPaint)
+            x += labelPaint.measureText(label, i, i + 1) + gap
+        }
+
+        labelPaint.textAlign = Paint.Align.CENTER
+        labelPaint.isFakeBoldText = false
+    }
+
+    private fun drawSymbolTriplet(
+        canvas: Canvas,
+        rect: RectF,
+        action: KeyAction.SymbolTriplet,
+        palette: KeyboardPalette,
+    ) {
+        labelPaint.textAlign = Paint.Align.CENTER
+        labelPaint.isFakeBoldText = false
+        labelPaint.textSize = utilityTextSizePx
+        labelPaint.color = palette.keyText
+
+        val sideBaseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+        canvas.drawText(action.left, rect.left + rect.width() * 0.22f, sideBaseline, labelPaint)
+        canvas.drawText(action.right, rect.left + rect.width() * 0.78f, sideBaseline, labelPaint)
+
+        labelPaint.isFakeBoldText = true
+        labelPaint.textSize = mainTextSizePx * 0.85f
+        labelPaint.color = palette.accentHighlight
+
+        val centerBaseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+        canvas.drawText(action.center, rect.centerX(), centerBaseline, labelPaint)
         labelPaint.isFakeBoldText = false
     }
 }
