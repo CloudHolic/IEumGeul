@@ -211,7 +211,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         keyboardView?.setComposingActive(false)
         consumeOneShotShift()
 
-        if (activeMode == KeyboardMode.SYMBOL_BOARD && autoRestoreHangul) {
+        if ((activeMode == KeyboardMode.SYMBOL_BOARD || activeMode == KeyboardMode.MACRO_PANEL) && autoRestoreHangul) {
             switchToMode(KeyboardMode.HANGUL)
         }
     }
