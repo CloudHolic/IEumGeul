@@ -4,6 +4,7 @@ import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.model.KeyboardMode
+import dev.cloudholic.ieumgeul.model.MacroPanelKind
 
 /** Semantic input and stateless preview callbacks emitted by [KeyboardView]. */
 interface KeyboardInputListener {
@@ -25,6 +26,7 @@ interface KeyboardInputListener {
     fun onBackspaceTap()
     fun onHideKeyboardRequest()
     fun onOpenSymbolBoard()
+    fun onOpenMacroPanel(kind: MacroPanelKind)
 
     fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
     fun onPreviewConsonantFlick(

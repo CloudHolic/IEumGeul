@@ -219,6 +219,10 @@ object HangulLayouts {
     private fun longPressActionFor(subLabel: String): KeyAction? = when {
         subLabel.length == 1 && subLabel[0] in '0'..'9' -> KeyAction.CommitText(subLabel)
         subLabel == "~" -> KeyAction.OpenSymbolBoard
+        subLabel == "^^" -> KeyAction.OpenMacroPanel(MacroPanelKind.HAPPY)
+        subLabel == "ㅠㅠ" -> KeyAction.OpenMacroPanel(MacroPanelKind.SAD)
+        subLabel == "♥" -> KeyAction.OpenMacroPanel(MacroPanelKind.HEART)
+        subLabel == "사용자" -> KeyAction.OpenMacroPanel(MacroPanelKind.USER)
         else -> null
     }
 

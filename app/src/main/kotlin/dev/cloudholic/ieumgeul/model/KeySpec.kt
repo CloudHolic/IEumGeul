@@ -91,6 +91,7 @@ sealed interface KeyAction {
     data class QwertyModeSwitch(val targetMode: KeyboardMode) : KeyAction
 
     data object OpenSymbolBoard : KeyAction
+    data class OpenMacroPanel(val kind: MacroPanelKind) : KeyAction
     data object ReturnToBase : KeyAction
     data object Menu : KeyAction
     data object ModeSwitch : KeyAction

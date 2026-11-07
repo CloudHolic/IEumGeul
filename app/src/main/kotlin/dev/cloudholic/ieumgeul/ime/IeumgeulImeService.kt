@@ -12,18 +12,21 @@ import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.HangulEngine
 import dev.cloudholic.ieumgeul.hangul.VowelElement
+import dev.cloudholic.ieumgeul.data.MacroStore
 import dev.cloudholic.ieumgeul.keyboard.KeyboardInputListener
 import dev.cloudholic.ieumgeul.keyboard.KeyboardView
 import dev.cloudholic.ieumgeul.model.AlphaSymbolLayouts
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardMode
+import dev.cloudholic.ieumgeul.model.MacroPanelKind
 import dev.cloudholic.ieumgeul.model.PortraitEnglishVariant
 import dev.cloudholic.ieumgeul.model.PortraitHangulVariant
 import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.QwertyLayouts
 import dev.cloudholic.ieumgeul.model.ShiftState
+import dev.cloudholic.ieumgeul.model.buildMacroPanelLayout
 
 /** Android IME entry point bridging [KeyboardView], [HangulEngine], and [InputConnection]. */
 class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
@@ -33,6 +36,9 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     }
 
     private val hangulEngine = HangulEngine()
+
+    private val macroStore by lazy { MacroStore(this) }
+
     private var keyboardView: KeyboardView? = null
     private var composingSpanObserved = false
 
@@ -48,6 +54,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     private var shiftState: ShiftState = ShiftState.OFF
     private var lastShiftTapAtMs: Long = Long.MIN_VALUE
     private var numberQwertySecondPage: Boolean = false
+    private var activeMacroPanel: MacroPanelKind? = null
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 
@@ -66,8 +73,11 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         hangulEngine.finishComposing()
         composingSpanObserved = false
 
-        if (activeMode == KeyboardMode.HANGUL_VOWEL || activeMode == KeyboardMode.SYMBOL_BOARD) {
+        if (activeMode == KeyboardMode.HANGUL_VOWEL ||
+            activeMode == KeyboardMode.SYMBOL_BOARD ||
+            activeMode == KeyboardMode.MACRO_PANEL) {
             activeMode = KeyboardMode.HANGUL
+            activeMacroPanel = null
         }
 
         if (shiftState == ShiftState.ONE_SHOT) {
@@ -133,7 +143,10 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
         if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             when (activeMode) {
-                KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD -> activeMode = KeyboardMode.HANGUL
+                KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD, KeyboardMode.MACRO_PANEL -> {
+                    activeMode = KeyboardMode.HANGUL
+                    activeMacroPanel = null
+                }
                 KeyboardMode.SYMBOL_1 -> {
                     activeMode = KeyboardMode.NUMBER
                     numberQwertySecondPage = false
@@ -262,7 +275,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     override fun onReturnToBaseTap() {
         when (activeMode) {
-            KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD -> switchToMode(KeyboardMode.HANGUL)
+            KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD, KeyboardMode.MACRO_PANEL -> switchToMode(KeyboardMode.HANGUL)
             else -> {}
         }
     }
@@ -314,6 +327,13 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         }
     }
 
+    override fun onOpenMacroPanel(kind: MacroPanelKind) {
+        if (activeMode == KeyboardMode.HANGUL) {
+            activeMacroPanel = kind
+            switchToMode(KeyboardMode.MACRO_PANEL)
+        }
+    }
+
     override fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String =
         hangulEngine.previewTapConsonant(jamo, timestampMs)
 
@@ -360,6 +380,10 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         lastShiftTapAtMs = Long.MIN_VALUE
         numberQwertySecondPage = false
 
+        if (nextMode != KeyboardMode.MACRO_PANEL) {
+            activeMacroPanel = null
+        }
+
         syncKeyboardViewState()
     }
 
@@ -367,7 +391,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (isLandscape) {
             return when (activeMode) {
-                KeyboardMode.HANGUL, KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD ->
+                KeyboardMode.HANGUL, KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD, KeyboardMode.MACRO_PANEL ->
                     QwertyLayouts.hangul(shiftState, landscape = true)
                 KeyboardMode.ENGLISH_LOWER ->
                     QwertyLayouts.english(shiftState, landscape = true)
@@ -385,6 +409,11 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
                 HangulLayouts.consonantLayout(portraitHangulVariant, cheonjiinVowelKey, shiftState)
             KeyboardMode.HANGUL_VOWEL -> HangulLayouts.hangulVowelOnly5x3
             KeyboardMode.SYMBOL_BOARD -> HangulLayouts.symbolBoard5x4
+            KeyboardMode.MACRO_PANEL -> {
+                // activeMacroPanel is always set by onOpenMacroPanel before entering this mode.
+                val kind = activeMacroPanel ?: MacroPanelKind.HAPPY
+                buildMacroPanelLayout(kind, macroStore.slots(kind))
+            }
             KeyboardMode.ENGLISH_LOWER -> when (portraitEnglishVariant) {
                 PortraitEnglishVariant.ABC -> AlphaSymbolLayouts.abcLower5x3
                 PortraitEnglishVariant.QWERTY -> QwertyLayouts.english(shiftState, landscape = false)

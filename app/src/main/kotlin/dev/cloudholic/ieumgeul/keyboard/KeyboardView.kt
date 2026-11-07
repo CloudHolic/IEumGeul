@@ -113,6 +113,7 @@ class KeyboardView(context: Context) : View(context) {
             when (longPressAction) {
                 is KeyAction.CommitText -> listener?.onCommitLiteral(longPressAction.text)
                 KeyAction.OpenSymbolBoard -> listener?.onOpenSymbolBoard()
+                is KeyAction.OpenMacroPanel -> listener?.onOpenMacroPanel(longPressAction.kind)
                 else -> {}
             }
         }
@@ -475,6 +476,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
             }
             KeyAction.OpenSymbolBoard -> {}
+            is KeyAction.OpenMacroPanel -> {}
         }
     }
 
