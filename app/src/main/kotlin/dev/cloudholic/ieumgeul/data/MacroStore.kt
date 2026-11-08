@@ -6,6 +6,8 @@ import dev.cloudholic.ieumgeul.model.MacroPanelKind
 import dev.cloudholic.ieumgeul.model.MacroSlot
 import org.json.JSONArray
 import org.json.JSONException
+import org.json.JSONObject
+import androidx.core.content.edit
 
 /** SharedPreferences-backed storage for macro panel slots. */
 class MacroStore(context: Context) {
@@ -33,6 +35,18 @@ class MacroStore(context: Context) {
         return List(defaults.size) { index -> stored.getOrNull(index) ?: defaults[index] }
     }
 
+    fun update(kind: MacroPanelKind, index: Int, slot: MacroSlot) {
+        require(index in 0 until MacroDefaults.SLOT_COUNT) { "Macro slot index out of range: $index" }
+
+        val merged = slots(kind).toMutableList()
+        merged[index] = slot
+        preferences.edit { putString(preferencesKey(kind), serialize(merged)) }
+    }
+
+    fun restoreDefault(kind: MacroPanelKind, index: Int) {
+        update(kind, index, MacroDefaults.forKind(kind)[index])
+    }
+
     private fun preferencesKey(kind: MacroPanelKind): String = "macro_${kind.name.lowercase()}"
 
     private fun parseSlots(raw: String): List<MacroSlot?> {
@@ -44,5 +58,15 @@ class MacroStore(context: Context) {
 
             if (label == null || body == null) null else MacroSlot(label, body)
         }
+    }
+
+    private fun serialize(slots: List<MacroSlot>): String {
+        val array = JSONArray()
+
+        for ((label, body) in slots) {
+            array.put(JSONObject().put(KEY_LABEL, label).put(KEY_BODY, body))
+        }
+
+        return array.toString()
     }
 }

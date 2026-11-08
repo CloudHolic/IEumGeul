@@ -27,6 +27,7 @@ interface KeyboardInputListener {
     fun onHideKeyboardRequest()
     fun onOpenSymbolBoard()
     fun onOpenMacroPanel(kind: MacroPanelKind)
+    fun onEditMacroSlot(kind: MacroPanelKind, index: Int)
 
     fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
     fun onPreviewConsonantFlick(

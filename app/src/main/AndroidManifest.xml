@@ -27,6 +27,12 @@
                 android:resource="@xml/method" />
         </service>
 
+        <activity
+            android:name=".settings.MacroEditorActivity"
+            android:exported="false"
+            android:label="@string/macro_editor_title"
+            android:theme="@style/Theme.IEumGeul.NoActionBar" />
+
     </application>
 
 </manifest>

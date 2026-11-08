@@ -114,6 +114,7 @@ class KeyboardView(context: Context) : View(context) {
                 is KeyAction.CommitText -> listener?.onCommitLiteral(longPressAction.text)
                 KeyAction.OpenSymbolBoard -> listener?.onOpenSymbolBoard()
                 is KeyAction.OpenMacroPanel -> listener?.onOpenMacroPanel(longPressAction.kind)
+                is KeyAction.EditMacroSlot -> listener?.onEditMacroSlot(longPressAction.kind, longPressAction.index)
                 else -> {}
             }
         }
@@ -475,8 +476,7 @@ class KeyboardView(context: Context) : View(context) {
                     listener?.onBackspaceTap()
                 }
             }
-            KeyAction.OpenSymbolBoard -> {}
-            is KeyAction.OpenMacroPanel -> {}
+            KeyAction.OpenSymbolBoard, is KeyAction.OpenMacroPanel, is KeyAction.EditMacroSlot -> {}
         }
     }
 

@@ -75,8 +75,12 @@ fun buildMacroPanelLayout(kind: MacroPanelKind, slots: List<MacroSlot>): Keyboar
             if (row == kind.returnRow && column == kind.returnColumn) {
                 KeySpec(label = "↺", role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase)
             } else {
-                val slot = slots[slotIndex++]
-                KeySpec(label = slot.label, action = KeyAction.CommitText(slot.body))
+                val index = slotIndex++
+                KeySpec(
+                    label = slots[index].label,
+                    action = KeyAction.CommitText(slots[index].body),
+                    longPressAction = KeyAction.EditMacroSlot(kind, index),
+                )
             }
         }
     }

@@ -1,5 +1,6 @@
 package dev.cloudholic.ieumgeul.ime
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.view.KeyEvent
@@ -27,6 +28,7 @@ import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.QwertyLayouts
 import dev.cloudholic.ieumgeul.model.ShiftState
 import dev.cloudholic.ieumgeul.model.buildMacroPanelLayout
+import dev.cloudholic.ieumgeul.settings.MacroEditorActivity
 
 /** Android IME entry point bridging [KeyboardView], [HangulEngine], and [InputConnection]. */
 class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
@@ -332,6 +334,13 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
             activeMacroPanel = kind
             switchToMode(KeyboardMode.MACRO_PANEL)
         }
+    }
+
+    override fun onEditMacroSlot(kind: MacroPanelKind, index: Int) {
+        startActivity(
+            MacroEditorActivity.createIntent(this, kind, index)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     override fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String =
