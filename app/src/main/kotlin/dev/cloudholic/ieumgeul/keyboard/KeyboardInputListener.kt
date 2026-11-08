@@ -29,6 +29,12 @@ interface KeyboardInputListener {
     fun onOpenMacroPanel(kind: MacroPanelKind)
     fun onEditMacroSlot(kind: MacroPanelKind, index: Int)
 
+    fun onMenuTap()
+    fun onMenuFlick(direction: GestureDirection)
+    fun onSpaceFlick(direction: GestureDirection)
+    fun onEnterFlick(direction: GestureDirection)
+    fun onBackspaceFlick(direction: GestureDirection)
+
     fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
     fun onPreviewConsonantFlick(
         jamo: Char,

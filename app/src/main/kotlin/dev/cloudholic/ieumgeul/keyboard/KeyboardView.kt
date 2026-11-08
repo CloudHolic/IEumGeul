@@ -83,6 +83,9 @@ class KeyboardView(context: Context) : View(context) {
     private var leftStartKey = false
     private var backspaceRepeated = false
     private var longPressTriggered = false
+    private var spaceRepeated = false
+    private var slideBarActive = false
+    private var slideBarHoverIndex = -1
 
     private val backspaceRepeatRunnable = object : Runnable {
         override fun run() {
@@ -90,6 +93,16 @@ class KeyboardView(context: Context) : View(context) {
 
             backspaceRepeated = true
             listener?.onBackspaceTap()
+            postDelayed(this, BACKSPACE_REPEAT_INTERVAL_MS)
+        }
+    }
+
+    private val spaceRepeatRunnable = object : Runnable {
+        override fun run() {
+            if (startCell?.spec?.action != KeyAction.Space || lockedDirection != null) return
+
+            spaceRepeated = true
+            listener?.onCommitLiteral(" ")
             postDelayed(this, BACKSPACE_REPEAT_INTERVAL_MS)
         }
     }
@@ -185,6 +198,8 @@ class KeyboardView(context: Context) : View(context) {
             activeModeIndex = activeMode.modeTokenIndex,
             startCell = startCell,
             targetHighlightCell = targetHighlightCell,
+            slideBarOptions = if (slideBarActive) activeMode.slideBarOptions else null,
+            slideBarHoverIndex = slideBarHoverIndex,
         )
     }
 
@@ -251,6 +266,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun startStroke(pointerId: Int, x: Float, y: Float, downTimeMs: Long) {
         removeCallbacks(backspaceRepeatRunnable)
+        removeCallbacks(spaceRepeatRunnable)
         removeCallbacks(longPressRunnable)
 
         val cell = grid.findCellAt(x, y)
@@ -262,11 +278,19 @@ class KeyboardView(context: Context) : View(context) {
         strokeDownTimeMs = downTimeMs
         lockedDirection = null
         leftStartKey = false
+
         backspaceRepeated = false
+        spaceRepeated = false
         longPressTriggered = false
+
+        slideBarActive = false
+        slideBarHoverIndex = -1
 
         if (cell?.spec?.action == KeyAction.Backspace) {
             postDelayed(backspaceRepeatRunnable, BACKSPACE_REPEAT_INITIAL_DELAY_MS)
+        }
+        if (cell?.spec?.action == KeyAction.Space) {
+            postDelayed(spaceRepeatRunnable, BACKSPACE_REPEAT_INITIAL_DELAY_MS)
         }
         if (cell?.spec?.longPressAction != null) {
             postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
@@ -301,10 +325,36 @@ class KeyboardView(context: Context) : View(context) {
                     }
                 else -> TouchGestureClassifier.classifyFourWay(dx, dy, flickThresholdPx)
             }
+
+            if (lockedDirection == GestureDirection.RIGHT && origin.spec.action == KeyAction.Menu) {
+                slideBarActive = true
+            }
+
             if (lockedDirection != null) {
                 removeCallbacks(backspaceRepeatRunnable)
+                removeCallbacks(spaceRepeatRunnable)
                 removeCallbacks(longPressRunnable)
             }
+        }
+
+        if (slideBarActive) {
+            val utilityCells = grid.cells.filter { it.isUtilityRow }
+            val hoveredIndex = grid.findCellAt(x, y)?.let(utilityCells::indexOf) ?: -1
+            slideBarHoverIndex = if (hoveredIndex in 1..4) hoveredIndex - 1 else -1
+
+            if (slideBarHoverIndex >= 0) {
+                previewPopup.show(
+                    this,
+                    utilityCells[slideBarHoverIndex + 1].drawRect,
+                    PopupContent.Single(activeMode.slideBarOptions[slideBarHoverIndex]),
+                    palette,
+                )
+            } else {
+                previewPopup.dismiss()
+            }
+
+            invalidate()
+            return
         }
 
         val nextHighlight = if (origin.spec.action is KeyAction.Consonant && lockedDirection != null) {
@@ -323,13 +373,17 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun finishStroke(upX: Float, upY: Float, eventTimeMs: Long) {
         removeCallbacks(backspaceRepeatRunnable)
+        removeCallbacks(spaceRepeatRunnable)
         removeCallbacks(longPressRunnable)
 
         val origin = startCell
         val direction = lockedDirection
         val hadLeftStart = leftStartKey
         val hadBackspaceResult = backspaceRepeated
+        val hadSpaceResult = spaceRepeated
         val hadLongPressResult = longPressTriggered
+        val hasSlideBar = slideBarActive
+        val slideBarReleaseIndex = slideBarHoverIndex
 
         activePointerId = MotionEvent.INVALID_POINTER_ID
         startCell = null
@@ -337,13 +391,24 @@ class KeyboardView(context: Context) : View(context) {
         lockedDirection = null
         leftStartKey = false
         backspaceRepeated = false
+        spaceRepeated = false
         longPressTriggered = false
+        slideBarActive = false
+        slideBarHoverIndex = -1
 
         previewPopup.dismiss()
         invalidate()
 
         if (origin == null) return
         if (hadLongPressResult) return
+        if (hasSlideBar) {
+            slideBarReleaseIndex
+                .takeIf { it >= 0 }
+                ?.let { activeMode.slideBarOptions.getOrNull(it) }
+                ?.let { listener?.onCommitLiteral(it) }
+
+            return
+        }
 
         when (val action = origin.spec.action) {
             is KeyAction.Consonant -> {
@@ -450,10 +515,11 @@ class KeyboardView(context: Context) : View(context) {
                     listener?.onReturnToBaseTap()
                 }
             }
-            KeyAction.Menu -> {
-                if (direction == GestureDirection.DOWN) {
-                    listener?.onHideKeyboardRequest()
-                }
+            KeyAction.Menu -> when (direction) {
+                null -> listener?.onMenuTap()
+                GestureDirection.DOWN -> listener?.onHideKeyboardRequest()
+                GestureDirection.UP -> listener?.onMenuFlick(GestureDirection.UP)
+                else -> {}
             }
             KeyAction.ModeSwitch -> {
                 if (direction == null) {
@@ -464,16 +530,23 @@ class KeyboardView(context: Context) : View(context) {
             }
             KeyAction.Space -> {
                 if (direction == null) {
-                    listener?.onCommitLiteral(" ")
+                    if (!hadSpaceResult) listener?.onCommitLiteral(" ")
+                } else {
+                    listener?.onSpaceFlick(direction)
                 }
             }
             KeyAction.Enter -> {
-                if (direction == null)
+                if (direction == null) {
                     listener?.onEnterTap()
+                } else {
+                    listener?.onEnterFlick(direction)
+                }
             }
             KeyAction.Backspace -> {
-                if (!hadBackspaceResult && direction == null) {
-                    listener?.onBackspaceTap()
+                if (direction == null) {
+                    if (!hadBackspaceResult) listener?.onBackspaceTap()
+                } else {
+                    listener?.onBackspaceFlick(direction)
                 }
             }
             KeyAction.OpenSymbolBoard, is KeyAction.OpenMacroPanel, is KeyAction.EditMacroSlot -> {}
@@ -482,6 +555,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun cancelStroke() {
         removeCallbacks(backspaceRepeatRunnable)
+        removeCallbacks(spaceRepeatRunnable)
         removeCallbacks(longPressRunnable)
 
         activePointerId = MotionEvent.INVALID_POINTER_ID
@@ -490,7 +564,10 @@ class KeyboardView(context: Context) : View(context) {
         lockedDirection = null
         leftStartKey = false
         backspaceRepeated = false
+        spaceRepeated = false
         longPressTriggered = false
+        slideBarActive = false
+        slideBarHoverIndex = -1
 
         previewPopup.dismiss()
         invalidate()

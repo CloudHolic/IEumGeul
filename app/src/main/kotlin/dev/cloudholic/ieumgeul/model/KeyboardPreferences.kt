@@ -18,6 +18,13 @@ enum class KeyboardMode(val modeTokenIndex: Int) {
     val isHangul: Boolean
         get() = this == HANGUL || this == HANGUL_VOWEL || this == SYMBOL_BOARD || this == MACRO_PANEL
 
+    val slideBarOptions: List<String>
+        get() = if (this == ENGLISH_LOWER || this == ENGLISH_UPPER) {
+            listOf("www.", ".com", ".co.kr", ".net")
+        } else {
+            listOf(".", ",", "?", "!")
+        }
+
     fun nextOnTap(): KeyboardMode = when (this) {
         HANGUL, HANGUL_VOWEL, SYMBOL_BOARD, MACRO_PANEL -> ENGLISH_LOWER
         ENGLISH_LOWER, ENGLISH_UPPER -> NUMBER

@@ -51,9 +51,21 @@ internal class KeyboardRenderer(context: Context) {
         activeModeIndex: Int,
         startCell: KeyCell?,
         targetHighlightCell: KeyCell?,
+        slideBarOptions: List<String>? = null,
+        slideBarHoverIndex: Int = -1,
     ) {
         canvas.drawColor(palette.keyboardBackground)
+
+        val utilityStart = if (slideBarOptions != null) cells.indexOfFirst { it.isUtilityRow } else -1
+
         for (i in cells.indices) {
+            val slideIndex =
+                if (slideBarOptions != null && i > utilityStart && i <= utilityStart + slideBarOptions.size) {
+                    i - utilityStart - 1
+                } else {
+                    -1
+                }
+
             drawCell(
                 canvas = canvas,
                 cell = cells[i],
@@ -62,6 +74,8 @@ internal class KeyboardRenderer(context: Context) {
                 activeModeIndex = activeModeIndex,
                 startCell = startCell,
                 targetHighlightCell = targetHighlightCell,
+                slideBarOption = slideBarOptions?.getOrNull(slideIndex),
+                slideBarHovered = slideIndex >= 0 && slideIndex == slideBarHoverIndex,
             )
         }
     }
@@ -74,10 +88,23 @@ internal class KeyboardRenderer(context: Context) {
         activeModeIndex: Int,
         startCell: KeyCell?,
         targetHighlightCell: KeyCell?,
+        slideBarOption: String? = null,
+        slideBarHovered: Boolean = false,
     ) {
         val spec = cell.spec
         val isAccentEnter = composingActive && spec.action == KeyAction.Enter
         val isPressed = cell === startCell || cell === targetHighlightCell
+
+        if (slideBarOption != null) {
+            bgPaint.color = if (slideBarHovered) palette.charKeyPressedBackground else palette.charKeyBackground
+            canvas.drawRoundRect(cell.drawRect, keyCornerRadiusPx, keyCornerRadiusPx, bgPaint)
+
+            labelPaint.color = palette.keyText
+            labelPaint.textSize = utilityTextSizePx
+            drawCenteredText(canvas, slideBarOption, cell.drawRect)
+
+            return
+        }
 
         bgPaint.color = when {
             isAccentEnter ->

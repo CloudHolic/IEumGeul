@@ -11,4 +11,7 @@
     <string name="macro_editor_cancel">취소</string>
     <string name="macro_editor_save">저장</string>
     <string name="macro_editor_label_empty">라벨은 비워 둘 수 없습니다.</string>
+    <string name="quick_menu_edit_phrases">상용구 편집</string>
+    <string name="quick_menu_close_keyboard">키보드 닫기</string>
+    <string name="voice_input_missing">활성화된 시스템 음성 입력기가 없습니다. 시스템 키보드 설정을 확인해 주세요.</string>
 </resources>

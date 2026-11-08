@@ -7,15 +7,20 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
+import android.widget.Toast
+import dev.cloudholic.ieumgeul.R
+import dev.cloudholic.ieumgeul.data.MacroStore
 import dev.cloudholic.ieumgeul.hangul.BackspaceResult
 import dev.cloudholic.ieumgeul.hangul.CompositionResult
 import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.HangulEngine
 import dev.cloudholic.ieumgeul.hangul.VowelElement
-import dev.cloudholic.ieumgeul.data.MacroStore
 import dev.cloudholic.ieumgeul.keyboard.KeyboardInputListener
 import dev.cloudholic.ieumgeul.keyboard.KeyboardView
+import dev.cloudholic.ieumgeul.keyboard.QuickMenuOverlay
 import dev.cloudholic.ieumgeul.model.AlphaSymbolLayouts
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
@@ -35,6 +40,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     companion object {
         private const val SHIFT_DOUBLE_TAP_TIMEOUT_MS = 500L
+        private const val MAX_LOOKBEHIND_CHARS = 1000
     }
 
     private val hangulEngine = HangulEngine()
@@ -42,6 +48,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     private val macroStore by lazy { MacroStore(this) }
 
     private var keyboardView: KeyboardView? = null
+    private var quickMenuOverlay: QuickMenuOverlay? = null
     private var composingSpanObserved = false
 
     private var portraitHangulVariant: PortraitHangulVariant = PortraitHangulVariant.CHEONJIIN
@@ -61,11 +68,28 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreateInputView(): View {
-        return KeyboardView(this).also { view ->
+        val keyboard = KeyboardView(this).also { view ->
             view.listener = this
             keyboardView = view
 
             syncKeyboardViewState()
+        }
+        val overlay = QuickMenuOverlay(this).also { quickMenu ->
+            quickMenu.onEditPhrases = {
+                if (activeMode == KeyboardMode.HANGUL) {
+                    onOpenMacroPanel(MacroPanelKind.USER)
+                }
+            }
+            quickMenu.onCloseKeyboard = { requestHideSelf(0) }
+        }
+
+        quickMenuOverlay = overlay
+
+        return FrameLayout(this).apply {
+            addView(keyboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT))
+            addView(overlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT))
         }
     }
 
@@ -92,6 +116,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         keyboardView?.dismissPopup()
+        quickMenuOverlay?.hide()
 
         if (hangulEngine.isComposing) {
             hangulEngine.finishComposing()
@@ -341,6 +366,107 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
             MacroEditorActivity.createIntent(this, kind, index)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
+    }
+
+    override fun onMenuTap() {
+        val overlay = quickMenuOverlay ?: return
+        if (overlay.isShowing()) overlay.hide() else overlay.show()
+    }
+
+    override fun onMenuFlick(direction: GestureDirection) {
+        if (direction == GestureDirection.UP) {
+            switchToVoiceInput()
+        }
+    }
+
+    override fun onSpaceFlick(direction: GestureDirection) {
+        val keyCode = when (direction) {
+            GestureDirection.LEFT -> KeyEvent.KEYCODE_DPAD_LEFT
+            GestureDirection.RIGHT -> KeyEvent.KEYCODE_DPAD_RIGHT
+            GestureDirection.UP -> KeyEvent.KEYCODE_DPAD_UP
+            GestureDirection.DOWN -> KeyEvent.KEYCODE_DPAD_DOWN
+            else -> return
+        }
+        sendDownUpKeyEvents(keyCode)
+    }
+
+    override fun onEnterFlick(direction: GestureDirection) {
+        when (direction) {
+            GestureDirection.DOWN -> sendKeyChar('\n')
+            GestureDirection.UP -> onCommitLiteral(" ")
+            GestureDirection.LEFT -> onBackspaceTap()
+            GestureDirection.RIGHT -> applyComposition(hangulEngine.finishComposing())
+            else -> {}
+        }
+    }
+
+    override fun onBackspaceFlick(direction: GestureDirection) {
+        val ic = currentInputConnection ?: return
+
+        when (direction) {
+            GestureDirection.LEFT -> deleteWordBeforeCursor(ic)
+            GestureDirection.UP -> deleteLineBeforeCursor(ic)
+            GestureDirection.RIGHT -> sendDownUpKeyEvents(KeyEvent.KEYCODE_FORWARD_DEL)
+            else -> {}
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_SPACE && event?.isShiftPressed == true) {
+            switchToMode(if (activeMode.isHangul) KeyboardMode.ENGLISH_LOWER else KeyboardMode.HANGUL)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    /** Hands control to a system voice IME per spec 4.3; falls back to a guidance toast. */
+    private fun switchToVoiceInput() {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+
+        for (imi in imm.enabledInputMethodList) {
+            val voiceSubtype = imm.getEnabledInputMethodSubtypeList(imi, true)
+                .firstOrNull { it.mode == "voice" }
+            if (voiceSubtype != null) {
+                switchInputMethod(imi.id, voiceSubtype)
+                return
+            }
+        }
+
+        val dedicated = imm.enabledInputMethodList.firstOrNull { imi ->
+            imi.id.contains("voice", ignoreCase = true) ||
+                    imi.loadLabel(packageManager).toString().contains("음성")
+        }
+        if (dedicated != null) {
+            @Suppress("DEPRECATION")
+            switchInputMethod(dedicated.id)
+            return
+        }
+
+        Toast.makeText(this, R.string.voice_input_missing, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun deleteWordBeforeCursor(ic: InputConnection) {
+        val before = ic.getTextBeforeCursor(MAX_LOOKBEHIND_CHARS, 0)?.toString() ?: return
+        if (before.isEmpty()) return
+
+        var end = before.length
+        while (end > 0 && before[end - 1].isWhitespace()) end--
+        if (end == 0) {
+            ic.deleteSurroundingText(before.length, 0)
+            return
+        }
+
+        var start = end
+        while (start > 0 && !before[start - 1].isWhitespace()) start--
+        ic.deleteSurroundingText(before.length - start, 0)
+    }
+
+    private fun deleteLineBeforeCursor(ic: InputConnection) {
+        val before = ic.getTextBeforeCursor(MAX_LOOKBEHIND_CHARS, 0)?.toString() ?: return
+        if (before.isEmpty()) return
+
+        val lineStart = before.lastIndexOf('\n') + 1
+        ic.deleteSurroundingText(before.length - lineStart, 0)
     }
 
     override fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String =
