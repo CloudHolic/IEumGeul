@@ -5,12 +5,13 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import dev.cloudholic.ieumgeul.keyboard.KeyFeedbackListener
 import dev.cloudholic.ieumgeul.model.FeedbackSettings
 import dev.cloudholic.ieumgeul.model.KeySoundTheme
 import dev.cloudholic.ieumgeul.model.KeyVibrationLevel
 
 /** Haptic and sound feedback for key presses and flicks. */
-class FeedbackController(context: Context) {
+class FeedbackController(context: Context) : KeyFeedbackListener {
 
     var settings = FeedbackSettings()
 
@@ -21,7 +22,7 @@ class FeedbackController(context: Context) {
 
     private data class ToneSpec(val toneType: Int, val durationMs: Int)
 
-    fun onKeyPress() {
+    override fun onKeyTouchStart() {
         if (settings.vibrationLevel != KeyVibrationLevel.NONE) {
             vibrator?.vibrate(
                 VibrationEffect.createOneShot(
@@ -36,7 +37,7 @@ class FeedbackController(context: Context) {
         }
     }
 
-    fun onKeyFlick() {
+    override fun onFlickEngaged() {
         if (settings.keyFlickSound) {
             playTone(flickTone())
         }

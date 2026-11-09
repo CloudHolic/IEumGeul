@@ -5,6 +5,7 @@ import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.PreviewMode
+import dev.cloudholic.ieumgeul.render.PopupContent
 
 /** Pure resolver mapping active keystrokes to [PopupContent] payloads. */
 internal object PopupContentResolver {
@@ -15,7 +16,7 @@ internal object PopupContentResolver {
         diagonalFlickEnabled: Boolean,
         qwertyFlickEnabled: Boolean,
         strokeDownTimeMs: Long,
-        listener: KeyboardInputListener,
+        preview: PreviewTextResolver,
     ): PopupContent? {
         if (previewMode == PreviewMode.NONE) return null
 
@@ -33,7 +34,7 @@ internal object PopupContentResolver {
                     ),
                 )
             } else {
-                singleOrNull(listener.onPreviewConsonantTap(action.jamo, strokeDownTimeMs))
+                singleOrNull(preview.onPreviewConsonantTap(action.jamo, strokeDownTimeMs))
             }
             KeyAction.HangulIeuVowel -> if (showGuide) {
                 PopupContent.GuideGrid(
@@ -44,7 +45,7 @@ internal object PopupContentResolver {
                     ),
                 )
             } else {
-                singleOrNull(listener.onPreviewIeuTap(strokeDownTimeMs))
+                singleOrNull(preview.onPreviewIeuTap(strokeDownTimeMs))
             }
             KeyAction.HangulCheonjiinCompound -> if (showGuide) {
                 PopupContent.GuideGrid(
@@ -55,7 +56,7 @@ internal object PopupContentResolver {
                     ),
                 )
             } else {
-                singleOrNull(listener.onPreviewVowelElement(VowelElement.DOT))
+                singleOrNull(preview.onPreviewVowelElement(VowelElement.DOT))
             }
             KeyAction.PunctuationFlick -> if (showGuide) {
                 PopupContent.GuideGrid(
@@ -69,9 +70,9 @@ internal object PopupContentResolver {
                 PopupContent.Single(".")
             }
             is KeyAction.VowelElementKey ->
-                singleOrNull(listener.onPreviewVowelElement(action.element))
+                singleOrNull(preview.onPreviewVowelElement(action.element))
             is KeyAction.DirectVowel ->
-                singleOrNull(listener.onPreviewDirectVowel(action.jamo))
+                singleOrNull(preview.onPreviewDirectVowel(action.jamo))
             is KeyAction.CommitText -> singleOrNull(action.text)
             is KeyAction.NineWayFlick -> if (showGuide) {
                 PopupContent.GuideGrid(Array(9) { action.cells[it] })
@@ -110,7 +111,7 @@ internal object PopupContentResolver {
                     ),
                 )
             } else {
-                singleOrNull(listener.onPreviewDubeolsikConsonant(action.normal))
+                singleOrNull(preview.onPreviewDubeolsikConsonant(action.normal))
             }
             is KeyAction.QwertyHangulVowel -> if (showGuide && qwertyFlickEnabled) {
                 val top = if (action.shifted != action.normal) action.shifted.toString() else null
@@ -122,7 +123,7 @@ internal object PopupContentResolver {
                     ),
                 )
             } else {
-                singleOrNull(listener.onPreviewDubeolsikVowel(action.normal))
+                singleOrNull(preview.onPreviewDubeolsikVowel(action.normal))
             }
             is KeyAction.QwertyEnglishKey -> if (showGuide && qwertyFlickEnabled) {
                 PopupContent.GuideGrid(
@@ -143,24 +144,24 @@ internal object PopupContentResolver {
         action: KeyAction,
         direction: GestureDirection,
         release: FlickRelease,
-        listener: KeyboardInputListener,
+        preview: PreviewTextResolver,
     ): PopupContent? = when (action) {
         is KeyAction.Consonant -> {
-            singleOrNull(listener.onPreviewConsonantFlick(action.jamo, direction, release))
+            singleOrNull(preview.onPreviewConsonantFlick(action.jamo, direction, release))
         }
         KeyAction.HangulIeuVowel -> {
             val text = when (direction) {
                 GestureDirection.UP,
                 GestureDirection.DOWN,
-                    -> listener.onPreviewVowelElement(VowelElement.I)
+                    -> preview.onPreviewVowelElement(VowelElement.I)
                 GestureDirection.LEFT,
                 GestureDirection.RIGHT,
-                    -> listener.onPreviewVowelElement(VowelElement.EU)
+                    -> preview.onPreviewVowelElement(VowelElement.EU)
                 GestureDirection.UP_LEFT,
                 GestureDirection.UP_RIGHT,
                 GestureDirection.DOWN_LEFT,
                 GestureDirection.DOWN_RIGHT,
-                    -> listener.onPreviewDirectVowel('ㅢ')
+                    -> preview.onPreviewDirectVowel('ㅢ')
             }
             singleOrNull(text)
         }
@@ -168,10 +169,10 @@ internal object PopupContentResolver {
             val text = when (direction) {
                 GestureDirection.UP,
                 GestureDirection.DOWN,
-                    -> listener.onPreviewVowelElement(VowelElement.I)
+                    -> preview.onPreviewVowelElement(VowelElement.I)
                 GestureDirection.LEFT,
                 GestureDirection.RIGHT,
-                    -> listener.onPreviewVowelElement(VowelElement.EU)
+                    -> preview.onPreviewVowelElement(VowelElement.EU)
                 else -> ""
             }
             singleOrNull(text)
@@ -185,12 +186,12 @@ internal object PopupContentResolver {
         is KeyAction.SymbolTriplet ->
             action.symbolFor(direction)?.let(PopupContent::Single)
         is KeyAction.QwertyHangulConsonant -> when (direction) {
-            GestureDirection.UP -> singleOrNull(listener.onPreviewDubeolsikConsonant(action.shifted))
+            GestureDirection.UP -> singleOrNull(preview.onPreviewDubeolsikConsonant(action.shifted))
             GestureDirection.DOWN -> PopupContent.Single(action.subSymbol)
             else -> null
         }
         is KeyAction.QwertyHangulVowel -> when (direction) {
-            GestureDirection.UP -> singleOrNull(listener.onPreviewDubeolsikVowel(action.shifted))
+            GestureDirection.UP -> singleOrNull(preview.onPreviewDubeolsikVowel(action.shifted))
             GestureDirection.DOWN -> PopupContent.Single(action.subSymbol)
             else -> null
         }

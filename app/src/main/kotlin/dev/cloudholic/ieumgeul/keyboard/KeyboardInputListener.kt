@@ -6,8 +6,8 @@ import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.model.KeyboardMode
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
 
-/** Semantic input and stateless preview callbacks emitted by [KeyboardView]. */
-interface KeyboardInputListener {
+/** Hangul jamo input and immediate literal commit callbacks. */
+interface HangulTypingListener {
     fun onConsonantTap(jamo: Char, timestampMs: Long)
     fun onConsonantFlick(jamo: Char, direction: GestureDirection, release: FlickRelease)
     fun onVowelElementTap(element: VowelElement)
@@ -16,28 +16,45 @@ interface KeyboardInputListener {
     fun onDubeolsikConsonantTap(jamo: Char)
     fun onDubeolsikVowelTap(jamo: Char)
     fun onCommitLiteral(text: String)
+}
+
+/** Editor manipulation callbacks (enter, delete, cursor flicks). */
+interface TextEditingListener {
+    fun onEnterTap()
+    fun onBackspaceTap()
+    fun onSpaceFlick(direction: GestureDirection)
+    fun onEnterFlick(direction: GestureDirection)
+    fun onBackspaceFlick(direction: GestureDirection)
+}
+
+/** Keyboard mode, shift, and case transition callbacks. */
+interface KeyboardModeListener {
     fun onModeSwitchTap()
     fun onModeSwitchFlick(direction: GestureDirection)
     fun onSelectMode(targetMode: KeyboardMode)
     fun onShiftTap(timestampMs: Long)
     fun onEnglishCaseToggle()
     fun onReturnToBaseTap()
-    fun onEnterTap()
-    fun onBackspaceTap()
+}
+
+/** Menu, panel, and hide callbacks for keyboard-level UI. */
+interface KeyboardPanelListener {
     fun onHideKeyboardRequest()
+    fun onMenuTap()
+    fun onMenuFlick(direction: GestureDirection)
     fun onOpenSymbolBoard()
     fun onOpenMacroPanel(kind: MacroPanelKind)
     fun onEditMacroSlot(kind: MacroPanelKind, index: Int)
+}
 
-    fun onMenuTap()
-    fun onMenuFlick(direction: GestureDirection)
-    fun onSpaceFlick(direction: GestureDirection)
-    fun onEnterFlick(direction: GestureDirection)
-    fun onBackspaceFlick(direction: GestureDirection)
-
+/** Tactile/audio feedback triggers for key touch-down and flick lock. */
+interface KeyFeedbackListener {
     fun onKeyTouchStart()
     fun onFlickEngaged()
+}
 
+/** Stateless preview text queries for the active stroke. */
+interface PreviewTextResolver {
     fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
     fun onPreviewConsonantFlick(
         jamo: Char,
@@ -50,3 +67,13 @@ interface KeyboardInputListener {
     fun onPreviewDubeolsikConsonant(jamo: Char): String
     fun onPreviewDubeolsikVowel(jamo: Char): String
 }
+
+/** Listener groups dispatched by [KeyboardView] and its stroke components. */
+data class KeyboardListeners(
+    val typing: HangulTypingListener,
+    val editing: TextEditingListener,
+    val mode: KeyboardModeListener,
+    val panels: KeyboardPanelListener,
+    val feedback: KeyFeedbackListener,
+    val preview: PreviewTextResolver,
+)
