@@ -84,7 +84,7 @@ internal class SyllableComposer {
         } else {
             commitText.append(render())
             clear()
-            medial = applyElement(Medial.None, element)!!
+            medial = elementFromNone(element)
         }
         return commitText.toString()
     }
@@ -143,11 +143,7 @@ internal class SyllableComposer {
 
     /** Cheonjiin element transition; null when the combination cannot form a vowel. */
     private fun applyElement(current: Medial, element: VowelElement): Medial? = when (current) {
-        Medial.None -> when (element) {
-            VowelElement.I -> Medial.Vowel('ㅣ')
-            VowelElement.EU -> Medial.Vowel('ㅡ')
-            VowelElement.DOT -> Medial.OneDot
-        }
+        Medial.None -> elementFromNone(element)
         Medial.OneDot -> when (element) {
             VowelElement.I -> Medial.Vowel('ㅓ')
             VowelElement.EU -> Medial.Vowel('ㅗ')
@@ -195,5 +191,12 @@ internal class SyllableComposer {
                 else -> null
             }
         }
+    }
+
+    /** First element applied to an empty medial; total for every [VowelElement]. */
+    private fun elementFromNone(element: VowelElement): Medial = when (element) {
+        VowelElement.I -> Medial.Vowel('ㅣ')
+        VowelElement.EU -> Medial.Vowel('ㅡ')
+        VowelElement.DOT -> Medial.OneDot
     }
 }

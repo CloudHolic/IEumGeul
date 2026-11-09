@@ -2,18 +2,15 @@ package dev.cloudholic.ieumgeul.settings
 
 import android.content.Context
 import android.content.Intent
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.widget.Button
-import android.widget.EditText
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.textfield.TextInputLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.data.MacroStore
+import dev.cloudholic.ieumgeul.databinding.ActivityMacroEditorBinding
 import dev.cloudholic.ieumgeul.model.MacroDefaults
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
 import dev.cloudholic.ieumgeul.model.MacroSlot
@@ -31,22 +28,18 @@ class MacroEditorActivity : AppCompatActivity() {
                 .putExtra(EXTRA_INDEX, index)
     }
 
+    private lateinit var binding: ActivityMacroEditorBinding
     private lateinit var store: MacroStore
     private lateinit var kind: MacroPanelKind
     private var slotIndex: Int = -1
 
-    private lateinit var labelLayout: TextInputLayout
-    private lateinit var labelInput: EditText
-    private lateinit var bodyInput: EditText
-    private lateinit var codepointInput: EditText
-    private lateinit var previewText: TextView
-    private lateinit var insertButton: Button
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_macro_editor)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.macro_editor_scroll)) { view, insets ->
+        binding = ActivityMacroEditorBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.macroEditorScroll) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
@@ -68,43 +61,38 @@ class MacroEditorActivity : AppCompatActivity() {
         kind = parsedKind
         slotIndex = parsedIndex
 
-        labelLayout = findViewById(R.id.macro_label_layout)
-        labelInput = findViewById(R.id.macro_label_input)
-        bodyInput = findViewById(R.id.macro_body_input)
-        codepointInput = findViewById(R.id.macro_codepoint_input)
-        previewText = findViewById(R.id.macro_codepoint_preview)
-        insertButton = findViewById(R.id.macro_codepoint_insert)
-
-        findViewById<Button>(R.id.macro_restore_button).setOnClickListener { fillDefaults() }
-        findViewById<Button>(R.id.macro_cancel_button).setOnClickListener { finish() }
-        findViewById<Button>(R.id.macro_save_button).setOnClickListener { save() }
+        binding.macroRestoreButton.setOnClickListener { fillDefaults() }
+        binding.macroCancelButton.setOnClickListener { finish() }
+        binding.macroSaveButton.setOnClickListener { save() }
 
         // Rotate recreates the activity; keep what the user already typed.
         if (savedInstanceState == null) {
             val slot = store.slots(kind)[slotIndex]
-            labelInput.setText(slot.label)
-            bodyInput.setText(slot.body)
+            binding.macroLabelInput.setText(slot.label)
+            binding.macroBodyInput.setText(slot.body)
         }
 
-        codepointInput.addTextChangedListener(object : TextWatcher {
+        binding.macroCodepointInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) = refreshPreview()
         })
         refreshPreview()
 
-        insertButton.setOnClickListener {
+        binding.macroCodepointInsert.setOnClickListener {
             val ch = previewChar() ?: return@setOnClickListener
-            val at = bodyInput.selectionStart.takeIf { it >= 0 } ?: bodyInput.length()
+            val at = binding.macroBodyInput.selectionStart.takeIf { it >= 0 }
+                ?: binding.macroBodyInput.length()
 
-            bodyInput.text.insert(at, ch)
-            bodyInput.setSelection(at + ch.length)
+            val body = binding.macroBodyInput.text ?: return@setOnClickListener
+            body.insert(at, ch)
+            binding.macroBodyInput.setSelection(at + ch.length)
         }
     }
 
     /** Accepts decimal, bare hex containing A-F, and U+/0x-prefixed hex codepoints. */
     private fun previewChar(): String? {
-        val raw = codepointInput.text.toString().trim()
+        val raw = binding.macroCodepointInput.text.toString().trim()
         if (raw.isEmpty()) return null
 
         val (digits, radix) = when {
@@ -122,25 +110,27 @@ class MacroEditorActivity : AppCompatActivity() {
 
     private fun refreshPreview() {
         val ch = previewChar()
-        previewText.text = ch ?: ""
-        insertButton.isEnabled = ch != null
+
+        binding.macroCodepointPreview.text = ch ?: ""
+        binding.macroCodepointInsert.isEnabled = ch != null
     }
 
     private fun fillDefaults() {
         val slot = MacroDefaults.forKind(kind)[slotIndex]
-        labelLayout.error = null
-        labelInput.setText(slot.label)
-        bodyInput.setText(slot.body)
+
+        binding.macroLabelLayout.error = null
+        binding.macroLabelInput.setText(slot.label)
+        binding.macroBodyInput.setText(slot.body)
     }
 
     private fun save() {
-        val label = labelInput.text.toString().trim()
+        val label = binding.macroLabelInput.text.toString().trim()
         if (label.isEmpty()) {
-            labelLayout.error = getString(R.string.macro_editor_label_empty)
+            binding.macroLabelLayout.error = getString(R.string.macro_editor_label_empty)
             return
         }
 
-        store.update(kind, slotIndex, MacroSlot(label, bodyInput.text.toString()))
+        store.update(kind, slotIndex, MacroSlot(label, binding.macroBodyInput.text.toString()))
         finish()
     }
 }

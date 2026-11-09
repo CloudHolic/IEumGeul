@@ -26,6 +26,9 @@ internal class KeyGrid(private val context: Context) {
     val cells: List<KeyCell>
         field = ArrayList<KeyCell>(36)
 
+    var utilityCells: List<KeyCell> = emptyList()
+        private set
+
     init {
         refreshDimensions()
     }
@@ -46,6 +49,7 @@ internal class KeyGrid(private val context: Context) {
 
     fun rebuild(layout: KeyboardLayout, viewWidth: Int) {
         cells.clear()
+        utilityCells = emptyList()
 
         if (viewWidth <= 0) return
 
@@ -81,6 +85,7 @@ internal class KeyGrid(private val context: Context) {
                 top = currentTop,
                 bottom = rowBottom,
             )
+            utilityCells = cells.filter { it.isUtilityRow }
         }
     }
 
