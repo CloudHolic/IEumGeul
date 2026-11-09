@@ -35,6 +35,9 @@ interface KeyboardInputListener {
     fun onEnterFlick(direction: GestureDirection)
     fun onBackspaceFlick(direction: GestureDirection)
 
+    fun onKeyTouchStart()
+    fun onFlickEngaged()
+
     fun onPreviewConsonantTap(jamo: Char, timestampMs: Long): String
     fun onPreviewConsonantFlick(
         jamo: Char,

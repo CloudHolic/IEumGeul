@@ -296,6 +296,10 @@ class KeyboardView(context: Context) : View(context) {
             postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
         }
 
+        if (cell != null) {
+            listener?.onKeyTouchStart()
+        }
+
         refreshPopup()
         invalidate()
     }
@@ -334,6 +338,8 @@ class KeyboardView(context: Context) : View(context) {
                 removeCallbacks(backspaceRepeatRunnable)
                 removeCallbacks(spaceRepeatRunnable)
                 removeCallbacks(longPressRunnable)
+
+                listener?.onFlickEngaged()
             }
         }
 

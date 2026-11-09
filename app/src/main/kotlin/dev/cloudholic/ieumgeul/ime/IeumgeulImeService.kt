@@ -46,6 +46,7 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
     private val hangulEngine = HangulEngine()
 
     private val macroStore by lazy { MacroStore(this) }
+    private val feedbackController by lazy { FeedbackController(this) }
 
     private var keyboardView: KeyboardView? = null
     private var quickMenuOverlay: QuickMenuOverlay? = null
@@ -188,6 +189,11 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
 
         keyboardView?.refreshTheme()
         syncKeyboardViewState()
+    }
+
+    override fun onDestroy() {
+        feedbackController.release()
+        super.onDestroy()
     }
 
     override fun onConsonantTap(jamo: Char, timestampMs: Long) {
@@ -342,6 +348,14 @@ class IeumgeulImeService : InputMethodService(), KeyboardInputListener {
                 }
             }
         }
+    }
+
+    override fun onKeyTouchStart() {
+        feedbackController.onKeyPress()
+    }
+
+    override fun onFlickEngaged() {
+        feedbackController.onKeyFlick()
     }
 
     override fun onHideKeyboardRequest() {

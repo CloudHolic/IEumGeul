@@ -100,3 +100,27 @@ enum class PreviewMode {
     PREVIEW_ONLY,
     PREVIEW_AND_GUIDE,
 }
+
+/** Key press vibration strength. */
+enum class KeyVibrationLevel(val durationMs: Long) {
+    NONE(0),
+    SHORT(20),
+    NORMAL(40),
+    LONG(80),
+}
+
+/** Key click sound theme. */
+enum class KeySoundTheme {
+    THEME_1,
+    THEME_2,
+    THEME_3,
+}
+
+/** Key feedback settings. */
+data class FeedbackSettings(
+    val vibrationLevel: KeyVibrationLevel = KeyVibrationLevel.NORMAL,
+    val keyPressSound: Boolean = true,
+    val keyFlickSound: Boolean = true,
+    val soundVolumePercent: Int = 50,
+    val soundTheme: KeySoundTheme = KeySoundTheme.THEME_1,
+)
