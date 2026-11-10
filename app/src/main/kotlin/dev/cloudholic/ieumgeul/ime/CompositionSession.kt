@@ -6,6 +6,7 @@ import dev.cloudholic.ieumgeul.hangul.CompositionResult
 import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.hangul.HangulEngine
+import dev.cloudholic.ieumgeul.hangul.HangulEngineSettings
 import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.keyboard.PreviewTextResolver
 
@@ -23,6 +24,10 @@ internal class CompositionSession(
 
     val diagonalFlickEnabled: Boolean
         get() = engine.settings.diagonalFlickEnabled
+
+    fun updateEngineSettings(settings: HangulEngineSettings) {
+        engine.settings = settings
+    }
 
     fun tapConsonant(jamo: Char, timestampMs: Long) =
         applyComposition(engine.tapConsonant(jamo, timestampMs))

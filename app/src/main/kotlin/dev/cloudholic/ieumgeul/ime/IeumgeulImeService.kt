@@ -7,9 +7,12 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
+import dev.cloudholic.ieumgeul.data.AppSettings
 import dev.cloudholic.ieumgeul.data.MacroStore
+import dev.cloudholic.ieumgeul.data.SettingsRepository
 import dev.cloudholic.ieumgeul.hangul.FlickRelease
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
+import dev.cloudholic.ieumgeul.hangul.HangulEngineSettings
 import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.keyboard.HangulTypingListener
 import dev.cloudholic.ieumgeul.keyboard.KeyboardListeners
@@ -23,9 +26,7 @@ import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardMode
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
 import dev.cloudholic.ieumgeul.model.PortraitEnglishVariant
-import dev.cloudholic.ieumgeul.model.PortraitHangulVariant
 import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
-import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.QwertyAlphaLayouts
 import dev.cloudholic.ieumgeul.model.QwertyHangulLayouts
 import dev.cloudholic.ieumgeul.model.ShiftState
@@ -40,6 +41,7 @@ class IeumgeulImeService : InputMethodService(),
 
     private val macroStore by lazy { MacroStore(this) }
     private val feedbackController by lazy { FeedbackController(this) }
+    private val settingsRepository by lazy { SettingsRepository(this) }
 
     private val compositionSession = CompositionSession(
         inputConnection = { currentInputConnection },
@@ -50,18 +52,19 @@ class IeumgeulImeService : InputMethodService(),
         onStateChanged = { syncKeyboardViewState() },
     )
 
+    private var appSettings = AppSettings()
+
     private var keyboardView: KeyboardView? = null
     private var quickMenuOverlay: QuickMenuOverlay? = null
 
-    private var portraitHangulVariant: PortraitHangulVariant = PortraitHangulVariant.CHEONJIIN
-    private var portraitEnglishVariant: PortraitEnglishVariant = PortraitEnglishVariant.ABC
-    private var portraitNumberVariant: PortraitNumberVariant = PortraitNumberVariant.NUMBER_123
-    private var cheonjiinVowelKey: Boolean = false
-    private var qwertyFlickEnabled: Boolean = true
-    private var autoRestoreHangul: Boolean = true
-    private var previewMode: PreviewMode = PreviewMode.PREVIEW_AND_GUIDE
-
     override fun onEvaluateFullscreenMode(): Boolean = false
+
+    override fun onCreate() {
+        super.onCreate()
+
+        appSettings = settingsRepository.snapshot()
+        applySessionSettings()
+    }
 
     override fun onCreateInputView(): View {
         val keyboard = KeyboardView(this).also { view ->
@@ -75,6 +78,7 @@ class IeumgeulImeService : InputMethodService(),
             )
             keyboardView = view
 
+            applyKeyboardSettings()
             syncKeyboardViewState()
         }
         val overlay = QuickMenuOverlay(this).also { quickMenu ->
@@ -99,11 +103,14 @@ class IeumgeulImeService : InputMethodService(),
     override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(editorInfo, restarting)
 
+        appSettings = settingsRepository.snapshot()
+        applySessionSettings()
+
         compositionSession.resetForInputStart()
         modeState.normalizeForInputStart()
 
+        applyKeyboardSettings()
         syncKeyboardViewState()
-        keyboardView?.refreshTheme()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -168,7 +175,7 @@ class IeumgeulImeService : InputMethodService(),
     override fun onDirectVowelTap(jamo: Char) {
         compositionSession.tapVowel(jamo)
 
-        if (modeState.activeMode == KeyboardMode.HANGUL_VOWEL && autoRestoreHangul) {
+        if (modeState.activeMode == KeyboardMode.HANGUL_VOWEL && appSettings.autoRestoreHangul) {
             modeState.switchToMode(KeyboardMode.HANGUL)
         }
     }
@@ -187,7 +194,7 @@ class IeumgeulImeService : InputMethodService(),
         compositionSession.commitLiteral(text)
         modeState.consumeOneShotShift()
 
-        if ((modeState.activeMode == KeyboardMode.SYMBOL_BOARD || modeState.activeMode == KeyboardMode.MACRO_PANEL) && autoRestoreHangul) {
+        if ((modeState.activeMode == KeyboardMode.SYMBOL_BOARD || modeState.activeMode == KeyboardMode.MACRO_PANEL) && appSettings.autoRestoreHangul) {
             modeState.switchToMode(KeyboardMode.HANGUL)
         }
     }
@@ -287,6 +294,21 @@ class IeumgeulImeService : InputMethodService(),
         return super.onKeyDown(keyCode, event)
     }
 
+    private fun applySessionSettings() {
+        compositionSession.updateEngineSettings(
+            HangulEngineSettings(
+                diagonalFlickEnabled = appSettings.diagonalFlickEnabled,
+                jongseongFlickEnabled = appSettings.jongseongFlickEnabled,
+            )
+        )
+        feedbackController.settings = appSettings.feedback
+    }
+
+    private fun applyKeyboardSettings() {
+        keyboardView?.applyFlickSensitivity(appSettings.flickSensitivity)
+        keyboardView?.refreshTheme(appSettings.themePreset)
+    }
+
     private fun resolveActiveLayout(): KeyboardLayout {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (isLandscape) {
@@ -306,7 +328,7 @@ class IeumgeulImeService : InputMethodService(),
 
         return when (modeState.activeMode) {
             KeyboardMode.HANGUL ->
-                HangulLayouts.consonantLayout(portraitHangulVariant, cheonjiinVowelKey, modeState.shiftState)
+                HangulLayouts.consonantLayout(appSettings.hangulVariant, appSettings.cheonjiinVowelKey, modeState.shiftState)
             KeyboardMode.HANGUL_VOWEL -> HangulLayouts.hangulVowelOnly5x3
             KeyboardMode.SYMBOL_BOARD -> HangulLayouts.symbolBoard5x4
             KeyboardMode.MACRO_PANEL -> {
@@ -314,15 +336,15 @@ class IeumgeulImeService : InputMethodService(),
                 val kind = modeState.activeMacroPanel ?: MacroPanelKind.HAPPY
                 buildMacroPanelLayout(kind, macroStore.slots(kind))
             }
-            KeyboardMode.ENGLISH_LOWER -> when (portraitEnglishVariant) {
+            KeyboardMode.ENGLISH_LOWER -> when (appSettings.englishVariant) {
                 PortraitEnglishVariant.ABC -> AlphaSymbolLayouts.abcLower5x3
                 PortraitEnglishVariant.QWERTY -> QwertyAlphaLayouts.english(modeState.shiftState, landscape = false)
             }
-            KeyboardMode.ENGLISH_UPPER -> when (portraitEnglishVariant) {
+            KeyboardMode.ENGLISH_UPPER -> when (appSettings.englishVariant) {
                 PortraitEnglishVariant.ABC -> AlphaSymbolLayouts.abcUpper5x3
                 PortraitEnglishVariant.QWERTY -> QwertyAlphaLayouts.english(ShiftState.CAPS_LOCK, landscape = false)
             }
-            KeyboardMode.NUMBER -> when (portraitNumberVariant) {
+            KeyboardMode.NUMBER -> when (appSettings.numberVariant) {
                 PortraitNumberVariant.NUMBER_123 -> AlphaSymbolLayouts.number5x3
                 PortraitNumberVariant.QWERTY -> QwertyAlphaLayouts.number(secondPage = modeState.numberQwertySecondPage, landscape = false)
             }
@@ -333,9 +355,9 @@ class IeumgeulImeService : InputMethodService(),
 
     private fun syncKeyboardViewState() {
         keyboardView?.let { view ->
-            view.previewMode = previewMode
+            view.previewMode = appSettings.previewMode
             view.diagonalFlickEnabled = compositionSession.diagonalFlickEnabled
-            view.qwertyFlickEnabled = qwertyFlickEnabled
+            view.qwertyFlickEnabled = appSettings.qwertyFlickEnabled
             view.activeMode = modeState.activeMode
             view.layout = resolveActiveLayout()
             view.setComposingActive(compositionSession.isComposing)

@@ -7,6 +7,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import dev.cloudholic.ieumgeul.R
+import dev.cloudholic.ieumgeul.model.FlickSensitivity
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
@@ -82,7 +83,7 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
         visuals = this,
         slideBarOptions = { activeMode.slideBarOptions },
         palette = { palette },
-        flickThresholdPx = resources.getDimension(R.dimen.flick_threshold_normal),
+        initialFlickThresholdPx = FlickSensitivity.NORMAL.thresholdDp * resources.displayMetrics.density,
     )
 
     override fun onStrokeVisualsChanged() {
@@ -104,6 +105,10 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
             composingActive = active
             invalidate()
         }
+    }
+
+    fun applyFlickSensitivity(sensitivity: FlickSensitivity) {
+        tracker.flickThresholdPx = sensitivity.thresholdDp * resources.displayMetrics.density
     }
 
     fun refreshTheme(preset: ThemePreset = themePreset) {

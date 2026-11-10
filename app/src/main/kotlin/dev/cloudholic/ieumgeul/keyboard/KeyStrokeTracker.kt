@@ -17,7 +17,7 @@ internal class KeyStrokeTracker(
     private val visuals: Visuals,
     private val slideBarOptions: () -> List<String>,
     private val palette: () -> KeyboardPalette,
-    flickThresholdPx: Float,
+    initialFlickThresholdPx: Float,
 ) {
 
     /** Visual reactions the host view performs for stroke state changes. */
@@ -36,8 +36,9 @@ internal class KeyStrokeTracker(
 
     var qwertyFlickEnabled = true
 
+    var flickThresholdPx = initialFlickThresholdPx
+
     private val handler = Handler(Looper.getMainLooper())
-    private val flickThresholdPx = flickThresholdPx
 
     var startCell: KeyCell? = null
         private set

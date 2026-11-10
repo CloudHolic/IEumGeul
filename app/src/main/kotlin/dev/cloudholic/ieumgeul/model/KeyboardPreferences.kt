@@ -116,6 +116,45 @@ enum class KeySoundTheme {
     THEME_3,
 }
 
+/** Flick distance thresholds in dp. */
+enum class FlickSensitivity(val thresholdDp: Float) {
+    VERY_SLOW(17.5f),
+    SLOW(15.5f),
+    SLIGHTLY_SLOW(13f),
+    NORMAL(10.5f),
+    SLIGHTLY_FAST(7.5f),
+    FAST(5f),
+    VERY_FAST(3f),
+}
+
+/** Portrait keyboard width scale. */
+enum class KeyboardScale(val ratio: Float) {
+    NORMAL(1.0f),
+    SLIGHTLY_SMALL(0.88f),
+    SMALL(0.76f),
+}
+
+/** Portrait horizontal offset in quarter steps of the freed margin. */
+enum class KeyboardOffset(val units: Int) {
+    FAR_LEFT(-4),
+    MOSTLY_LEFT(-3),
+    LEFT(-2),
+    SLIGHTLY_LEFT(-1),
+    CENTER(0),
+    SLIGHTLY_RIGHT(1),
+    RIGHT(2),
+    MOSTLY_RIGHT(3),
+    FAR_RIGHT(4),
+}
+
+/** Bottom utility row ordering of the 4 non-menu keys. */
+enum class UtilityRowOrder {
+    MODE_SPACE_ENTER_DELETE,
+    DELETE_SPACE_ENTER_MODE,
+    MODE_SPACE_DELETE_ENTER,
+    ENTER_SPACE_MODE_DELETE,
+}
+
 /** Key feedback settings. */
 data class FeedbackSettings(
     val vibrationLevel: KeyVibrationLevel = KeyVibrationLevel.NORMAL,
