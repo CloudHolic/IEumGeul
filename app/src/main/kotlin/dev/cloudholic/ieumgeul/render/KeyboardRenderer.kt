@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.KeyRole
@@ -18,6 +19,8 @@ internal class KeyboardRenderer(context: Context) {
         private val CHEONJIIN_COMPOUND_TOKENS = arrayOf("ㅣ", "·", "ㅡ")
     }
 
+    private val iconContext = context.applicationContext
+
     private val keyInsetPx = context.resources.getDimension(R.dimen.key_inset)
     private val keyCornerRadiusPx = context.resources.getDimension(R.dimen.key_corner_radius)
     private val mainTextSizePx = context.resources.getDimension(R.dimen.key_main_text_size)
@@ -25,6 +28,9 @@ internal class KeyboardRenderer(context: Context) {
     private val compactTextSizePx = context.resources.getDimension(R.dimen.key_compact_text_size)
     private val subTextSizePx = context.resources.getDimension(R.dimen.key_sub_text_size)
     private val nextSyllableLabel = context.resources.getString(R.string.key_next_syllable)
+    private val iconSizePx = context.resources.getDimension(R.dimen.key_icon_size)
+    private val subIconSizePx = context.resources.getDimension(R.dimen.key_sub_icon_size)
+    private val iconCache = mutableMapOf<Int, Drawable>()
 
     private val specialKeycaps = SpecialKeycapRenderer(context)
 
@@ -171,25 +177,69 @@ internal class KeyboardRenderer(context: Context) {
             }
 
             is KeyAction.QwertyShift -> {
-                specialKeycaps.drawShiftKey(canvas, cell.drawRect, action.state, palette)
+                specialKeycaps.drawShiftKey(canvas, cell.drawRect, action.state, palette, spec.icon?.let(::iconFor))
                 return
             }
 
             else -> {}
         }
 
-        val displayLabel = if (isAccentEnter) nextSyllableLabel else spec.label
-        labelPaint.color = if (isAccentEnter) palette.accentKeyText else palette.keyText
-        labelPaint.isFakeBoldText = isAccentEnter
-        labelPaint.textSize = when {
-            isAccentEnter -> compactTextSizePx
-            cell.isUtilityRow || spec.label.length >= 3 -> utilityTextSizePx
-            else -> mainTextSizePx
+        val icon = if (isAccentEnter) null else spec.icon?.let(::iconFor)
+        if (icon != null) {
+            drawIcon(canvas, icon, cell.drawRect, palette.keyText)
+        } else {
+            val displayLabel = if (isAccentEnter) nextSyllableLabel else spec.label
+            labelPaint.color = if (isAccentEnter) palette.accentKeyText else palette.keyText
+            labelPaint.isFakeBoldText = isAccentEnter
+            labelPaint.textSize = when {
+                isAccentEnter -> compactTextSizePx
+                cell.isUtilityRow || spec.label.length >= 3 -> utilityTextSizePx
+                else -> mainTextSizePx
+            }
+
+            drawCenteredText(canvas, displayLabel, cell.drawRect)
         }
 
-        drawCenteredText(canvas, displayLabel, cell.drawRect)
         drawTopRightLabel(canvas, spec.topRightLabel, cell.drawRect, palette)
+        drawSubIcon(canvas, spec.subIcon, cell.drawRect, palette)
         drawSubLabel(canvas, spec.subLabel, cell.drawRect, palette)
+    }
+
+    private fun iconFor(iconRes: Int): Drawable = iconCache.getOrPut(iconRes) {
+        requireNotNull(iconContext.getDrawable(iconRes)) { "Missing key icon drawable" }
+    }
+
+    private fun drawIcon(canvas: Canvas, icon: Drawable, rect: RectF, color: Int) {
+        icon.mutate().setTint(color)
+
+        val left = rect.centerX() - iconSizePx * 0.5f
+        val top = rect.centerY() - iconSizePx * 0.5f
+
+        icon.setBounds(
+            left.toInt(),
+            top.toInt(),
+            (left + iconSizePx).toInt(),
+            (top + iconSizePx).toInt(),
+        )
+        icon.draw(canvas)
+    }
+
+    private fun drawSubIcon(canvas: Canvas, iconRes: Int?, rect: RectF, palette: KeyboardPalette) {
+        if (iconRes == null) return
+
+        val icon = iconFor(iconRes)
+        icon.mutate().setTint(palette.keySubText)
+
+        val left = rect.right - keyInsetPx * 2f - subIconSizePx
+        val top = rect.bottom - keyInsetPx * 1.5f - subIconSizePx
+
+        icon.setBounds(
+            left.toInt(),
+            top.toInt(),
+            (left + subIconSizePx).toInt(),
+            (top + subIconSizePx).toInt(),
+        )
+        icon.draw(canvas)
     }
 
     private fun drawTopRightLabel(

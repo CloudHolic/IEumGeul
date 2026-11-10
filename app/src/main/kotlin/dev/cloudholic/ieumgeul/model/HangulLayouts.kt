@@ -1,13 +1,14 @@
 package dev.cloudholic.ieumgeul.model
 
+import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.hangul.VowelElement
 
 internal val defaultUtilityRow: List<KeySpec> = listOf(
-    KeySpec(label = "≡", role = KeyRole.FUNCTION, action = KeyAction.Menu),
+    KeySpec(label = "≡", icon = R.drawable.ic_key_menu, role = KeyRole.FUNCTION, action = KeyAction.Menu),
     KeySpec(label = "가", role = KeyRole.FUNCTION, action = KeyAction.ModeSwitch),
-    KeySpec(label = "␣", role = KeyRole.FUNCTION, action = KeyAction.Space),
-    KeySpec(label = "↵", role = KeyRole.FUNCTION, action = KeyAction.Enter),
-    KeySpec(label = "⌫", role = KeyRole.FUNCTION, action = KeyAction.Backspace),
+    KeySpec(label = "␣", icon = R.drawable.ic_key_space, role = KeyRole.FUNCTION, action = KeyAction.Space),
+    KeySpec(label = "↵", icon = R.drawable.ic_key_enter, role = KeyRole.FUNCTION, action = KeyAction.Enter),
+    KeySpec(label = "⌫", icon = R.drawable.ic_key_backspace, role = KeyRole.FUNCTION, action = KeyAction.Backspace),
 )
 
 /** Portrait non-QWERTY Hangul and vowel-only keyboard layouts. */
@@ -89,7 +90,7 @@ object HangulLayouts {
                 symbol(")"),
                 symbol("^"),
                 symbol("*"),
-                KeySpec(label = "↺", role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase),
+                KeySpec(label = "↺", icon=R.drawable.ic_key_return_to_base, role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase),
             ),
             listOf(
                 symbol("'"),

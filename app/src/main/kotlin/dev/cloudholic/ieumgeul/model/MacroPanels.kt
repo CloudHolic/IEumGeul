@@ -1,5 +1,7 @@
 package dev.cloudholic.ieumgeul.model
 
+import dev.cloudholic.ieumgeul.R
+
 /** Kind of a macro panel plus its fixed ↺ cell (1-based row/column). */
 enum class MacroPanelKind(val returnRow: Int, val returnColumn: Int) {
     HAPPY(returnRow = 1, returnColumn = 1),
@@ -73,7 +75,7 @@ fun buildMacroPanelLayout(kind: MacroPanelKind, slots: List<MacroSlot>): Keyboar
     val mainRows = (1..3).map { row ->
         (1..5).map { column ->
             if (row == kind.returnRow && column == kind.returnColumn) {
-                KeySpec(label = "↺", role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase)
+                KeySpec(label = "↺", icon = R.drawable.ic_key_return_to_base, role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase)
             } else {
                 val index = slotIndex++
                 KeySpec(

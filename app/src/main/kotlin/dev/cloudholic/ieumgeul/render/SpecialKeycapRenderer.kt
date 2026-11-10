@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.ShiftState
@@ -18,6 +19,7 @@ internal class SpecialKeycapRenderer(context: Context) {
     private val utilityTextSizePx = context.resources.getDimension(R.dimen.key_utility_text_size)
     private val shiftStrokeWidthPx = context.resources.getDimension(R.dimen.shift_active_stroke_width)
     private val shiftLockDotRadiusPx = context.resources.getDimension(R.dimen.shift_lock_dot_radius)
+    private val iconSizePx = context.resources.getDimension(R.dimen.key_icon_size)
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val shiftStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -126,6 +128,7 @@ internal class SpecialKeycapRenderer(context: Context) {
         rect: RectF,
         state: ShiftState,
         palette: KeyboardPalette,
+        icon: Drawable?,
     ) {
         val active = state.isShifted
         if (active) {
@@ -141,6 +144,30 @@ internal class SpecialKeycapRenderer(context: Context) {
                 shiftLockDotRadiusPx,
                 bgPaint,
             )
+        }
+
+        val color = if (active) palette.accentHighlight else palette.keyText
+        if (icon != null) {
+            icon.mutate().setTint(color)
+
+            val left = rect.centerX() - iconSizePx * 0.5f
+            val top = rect.centerY() - iconSizePx * 0.5f
+
+            icon.setBounds(
+                left.toInt(),
+                top.toInt(),
+                (left + iconSizePx).toInt(),
+                (top + iconSizePx).toInt(),
+            )
+            icon.draw(canvas)
+        } else {
+            labelPaint.textAlign = Paint.Align.CENTER
+            labelPaint.isFakeBoldText = active
+            labelPaint.textSize = mainTextSizePx
+            labelPaint.color = color
+
+            drawCenteredText(canvas, "⇧", rect)
+            labelPaint.isFakeBoldText = false
         }
 
         labelPaint.textAlign = Paint.Align.CENTER

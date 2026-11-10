@@ -1,10 +1,10 @@
 package dev.cloudholic.ieumgeul.model
 
+import dev.cloudholic.ieumgeul.R
+
 internal const val QWERTY_ROW_WEIGHT = 10f
 
 private const val SIDE_MODIFIER_WEIGHT = 1.5f
-private const val SETTINGS_SUB_LABEL = "⚙\uFE0E"
-private const val VOICE_SUB_LABEL = "\uD83C\uDFA4"
 
 internal fun buildQwertyUtilityRow(
     firstLabel: String,
@@ -14,14 +14,14 @@ internal fun buildQwertyUtilityRow(
 ): List<KeySpec> = listOf(
     KeySpec(
         label = firstLabel,
-        subLabel = SETTINGS_SUB_LABEL,
+        subIcon = R.drawable.ic_key_settings,
         role = KeyRole.FUNCTION,
         weight = 1.3f,
         action = KeyAction.QwertyModeSwitch(firstTarget),
     ),
     KeySpec(
         label = secondLabel,
-        subLabel = VOICE_SUB_LABEL,
+        subIcon = R.drawable.ic_key_voice,
         role = KeyRole.FUNCTION,
         weight = 1.3f,
         action = KeyAction.QwertyModeSwitch(secondTarget),
@@ -34,12 +34,14 @@ internal fun buildQwertyUtilityRow(
     ),
     KeySpec(
         label = "␣",
+        icon = R.drawable.ic_key_space,
         role = KeyRole.FUNCTION,
         weight = 3.4f,
         action = KeyAction.Space,
     ),
     KeySpec(
-        label = ",",
+        label = "↵",
+        icon = R.drawable.ic_key_enter,
         role = KeyRole.FUNCTION,
         weight = 1f,
         action = KeyAction.CommitText(","),
@@ -54,6 +56,7 @@ internal fun buildQwertyUtilityRow(
 
 internal fun shiftKey(state: ShiftState): KeySpec = KeySpec(
     label = "⇧",
+    icon = R.drawable.ic_key_shift,
     role = KeyRole.FUNCTION,
     weight = SIDE_MODIFIER_WEIGHT,
     action = KeyAction.QwertyShift(state),
@@ -61,6 +64,7 @@ internal fun shiftKey(state: ShiftState): KeySpec = KeySpec(
 
 internal fun backspaceKey(): KeySpec = KeySpec(
     label = "⌫",
+    icon = R.drawable.ic_key_backspace,
     role = KeyRole.FUNCTION,
     weight = SIDE_MODIFIER_WEIGHT,
     action = KeyAction.Backspace,

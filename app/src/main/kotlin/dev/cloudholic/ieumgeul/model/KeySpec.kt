@@ -108,6 +108,8 @@ data class KeySpec(
     val label: String,
     val subLabel: String? = null,
     val topRightLabel: String? = null,
+    val icon: Int? = null,
+    val subIcon: Int? = null,
     val role: KeyRole = KeyRole.CHARACTER,
     val weight: Float = 1f,
     val action: KeyAction,
