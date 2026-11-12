@@ -2,21 +2,33 @@ package dev.cloudholic.ieumgeul.settings
 
 import android.content.Intent
 import android.os.Bundle
-import android.os.PersistableBundle
 import android.provider.Settings
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.divider.MaterialDivider
+import dev.cloudholic.ieumgeul.IeumgeulApplication
+import dev.cloudholic.ieumgeul.R
+import dev.cloudholic.ieumgeul.data.AppSettings
+import dev.cloudholic.ieumgeul.data.SettingsRepository
 import dev.cloudholic.ieumgeul.databinding.ActivitySettingsBinding
+import dev.cloudholic.ieumgeul.model.FlickSensitivity
+import dev.cloudholic.ieumgeul.model.KeySoundTheme
+import dev.cloudholic.ieumgeul.model.KeyVibrationLevel
+import dev.cloudholic.ieumgeul.model.PreviewMode
+import dev.cloudholic.ieumgeul.model.ThemePreset
 
-/** Launcher entry and settings host. */
+/** Launcher entry and settings host for spec §6.1 and §6.3 items. */
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
+    private lateinit var repository: SettingsRepository
+    private var appSettings = AppSettings()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -28,8 +40,116 @@ class SettingsActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
+        repository = SettingsRepository(this)
+        appSettings = repository.snapshot()
+        bindRows()
+
         binding.systemKeyboardRow.setOnClickListener {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+        }
+    }
+
+    private fun bindRows() {
+        val general = binding.sectionGeneral
+        val sound = binding.sectionSound
+
+        addChoiceRow(general, R.string.settings_item_theme, R.array.settings_theme_labels,
+            ThemePreset.entries.indexOf(appSettings.themePreset)) { index ->
+            updateSettings { it.copy(themePreset = ThemePreset.entries[index]) }
+            IeumgeulApplication.applyNightMode(appSettings.themePreset)
+        }
+        addSwitchRow(general, R.string.settings_item_jongseong_flick,
+            appSettings.jongseongFlickEnabled) { checked ->
+            updateSettings { it.copy(jongseongFlickEnabled = checked) }
+        }
+        addSwitchRow(general, R.string.settings_item_cheonjiin_vowel_key,
+            appSettings.cheonjiinVowelKey) { checked ->
+            updateSettings { it.copy(cheonjiinVowelKey = checked) }
+        }
+        addSwitchRow(general, R.string.settings_item_diagonal_flick,
+            appSettings.diagonalFlickEnabled) { checked ->
+            updateSettings { it.copy(diagonalFlickEnabled = checked) }
+        }
+        addSwitchRow(general, R.string.settings_item_qwerty_flick,
+            appSettings.qwertyFlickEnabled) { checked ->
+            updateSettings { it.copy(qwertyFlickEnabled = checked) }
+        }
+        addSwitchRow(general, R.string.settings_item_auto_restore,
+            appSettings.autoRestoreHangul) { checked ->
+            updateSettings { it.copy(autoRestoreHangul = checked) }
+        }
+        addChoiceRow(general, R.string.settings_item_preview, R.array.settings_preview_labels,
+            PreviewMode.entries.indexOf(appSettings.previewMode)) { index ->
+            updateSettings { it.copy(previewMode = PreviewMode.entries[index]) }
+        }
+        addChoiceRow(general, R.string.settings_item_sensitivity, R.array.settings_sensitivity_labels,
+            FlickSensitivity.entries.indexOf(appSettings.flickSensitivity)) { index ->
+            updateSettings { it.copy(flickSensitivity = FlickSensitivity.entries[index]) }
+        }
+
+        addChoiceRow(sound, R.string.settings_item_vibration, R.array.settings_vibration_labels,
+            KeyVibrationLevel.entries.indexOf(appSettings.feedback.vibrationLevel)) { index ->
+            updateSettings { s ->
+                s.copy(feedback = s.feedback.copy(vibrationLevel = KeyVibrationLevel.entries[index]))
+            }
+        }
+        addChoiceRow(sound, R.string.settings_item_sound_volume, R.array.settings_volume_labels,
+            appSettings.feedback.soundVolumePercent / 10 - 1) { index ->
+            updateSettings { s ->
+                s.copy(feedback = s.feedback.copy(soundVolumePercent = (index + 1) * 10))
+            }
+        }
+        addSwitchRow(sound, R.string.settings_item_press_sound,
+            appSettings.feedback.keyPressSound) { checked ->
+            updateSettings { s -> s.copy(feedback = s.feedback.copy(keyPressSound = checked)) }
+        }
+        addSwitchRow(sound, R.string.settings_item_flick_sound,
+            appSettings.feedback.keyFlickSound) { checked ->
+            updateSettings { s -> s.copy(feedback = s.feedback.copy(keyFlickSound = checked)) }
+        }
+        addChoiceRow(sound, R.string.settings_item_sound_theme, R.array.settings_sound_theme_labels,
+            KeySoundTheme.entries.indexOf(appSettings.feedback.soundTheme)) { index ->
+            updateSettings { s ->
+                s.copy(feedback = s.feedback.copy(soundTheme = KeySoundTheme.entries[index]))
+            }
+        }
+    }
+
+    private fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        appSettings = transform(appSettings)
+        repository.save(appSettings)
+    }
+
+    private fun addSwitchRow(
+        container: LinearLayout,
+        titleRes: Int,
+        checked: Boolean,
+        onChange: (Boolean) -> Unit,
+    ): SwitchSettingRow {
+        if (container.childCount > 0) container.addView(MaterialDivider(this))
+        return SwitchSettingRow(this).also {
+            it.configure(titleRes, checked)
+            it.onCheckedChange = onChange
+            container.addView(it, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+        }
+    }
+
+    private fun addChoiceRow(
+        container: LinearLayout,
+        titleRes: Int,
+        labelsRes: Int,
+        selectedIndex: Int,
+        onSelect: (Int) -> Unit,
+    ): ChoiceSettingRow {
+        if (container.childCount > 0) container.addView(MaterialDivider(this))
+        return ChoiceSettingRow(this).also {
+            it.configure(titleRes, resources.getStringArray(labelsRes).toList(), selectedIndex)
+            it.onSelect = onSelect
+            container.addView(it, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
         }
     }
 }

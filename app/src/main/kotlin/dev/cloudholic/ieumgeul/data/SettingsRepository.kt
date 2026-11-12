@@ -14,6 +14,7 @@ import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.ThemePreset
 import dev.cloudholic.ieumgeul.model.UtilityRowOrder
+import androidx.core.content.edit
 
 /** All user-adjustable settings. */
 data class AppSettings(
@@ -67,6 +68,31 @@ internal class SettingsRepository(context: Context) {
             soundTheme = enum("sound_theme", KeySoundTheme.THEME_1),
         ),
     )
+
+    /** Persists the full snapshot. */
+    fun save(settings: AppSettings) {
+        prefs.edit {
+            putString("theme", settings.themePreset.name)
+                .putBoolean("jongseong_flick", settings.jongseongFlickEnabled)
+                .putBoolean("cheonjiin_vowel_key", settings.cheonjiinVowelKey)
+                .putBoolean("diagonal_flick", settings.diagonalFlickEnabled)
+                .putBoolean("qwerty_flick", settings.qwertyFlickEnabled)
+                .putBoolean("auto_restore", settings.autoRestoreHangul)
+                .putString("preview_mode", settings.previewMode.name)
+                .putString("flick_sensitivity", settings.flickSensitivity.name)
+                .putString("hangul_variant", settings.hangulVariant.name)
+                .putString("english_variant", settings.englishVariant.name)
+                .putString("number_variant", settings.numberVariant.name)
+                .putString("keyboard_scale", settings.keyboardScale.name)
+                .putString("keyboard_offset", settings.keyboardOffset.name)
+                .putString("utility_row_order", settings.utilityRowOrder.name)
+                .putString("vibration_level", settings.feedback.vibrationLevel.name)
+                .putBoolean("key_press_sound", settings.feedback.keyPressSound)
+                .putBoolean("key_flick_sound", settings.feedback.keyFlickSound)
+                .putInt("sound_volume", settings.feedback.soundVolumePercent)
+                .putString("sound_theme", settings.feedback.soundTheme.name)
+        }
+    }
 
     private inline fun <reified E: Enum<E>> enum(key: String, default: E): E {
         val stored = prefs.getString(key, null) ?: return default

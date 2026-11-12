@@ -15,5 +15,65 @@
     <string name="quick_menu_edit_phrases">상용구 편집</string>
     <string name="quick_menu_close_keyboard">키보드 닫기</string>
     <string name="settings_system_keyboard_row">시스템 키보드 설정</string>
+    <string name="settings_cancel">취소</string>
+    <string name="settings_section_general">일반 및 입력</string>
+    <string name="settings_section_sound">진동 및 소리 효과</string>
+    <string name="settings_item_theme">테마</string>
+    <string name="settings_item_jongseong_flick">한글 종성 한번에 입력</string>
+    <string name="settings_item_cheonjiin_vowel_key">천지인 버튼 사용</string>
+    <string name="settings_item_diagonal_flick">한글 대각선 밀기 사용</string>
+    <string name="settings_item_qwerty_flick">쿼티 자판 밀기기능 사용</string>
+    <string name="settings_item_auto_restore">한글 자판 자동 복원 사용</string>
+    <string name="settings_item_preview">미리보기 화면 표시</string>
+    <string name="settings_item_sensitivity">버튼 밀기 민감도</string>
+    <string name="settings_item_vibration">버튼 누를때 진동 발생</string>
+    <string name="settings_item_sound_volume">버튼 소리 볼륨</string>
+    <string name="settings_item_press_sound">버튼 누를때 소리 발생</string>
+    <string name="settings_item_flick_sound">버튼 밀때 소리 발생</string>
+    <string name="settings_item_sound_theme">버튼 소리 테마</string>
     <string name="voice_input_missing">활성화된 시스템 음성 입력기가 없습니다. 시스템 키보드 설정을 확인해 주세요.</string>
+
+    <string-array name="settings_theme_labels">
+        <item>시스템 동적 색상</item>
+        <item>라이트</item>
+        <item>다크</item>
+    </string-array>
+    <string-array name="settings_preview_labels">
+        <item>없음</item>
+        <item>미리보기</item>
+        <item>미리보기 + 가이드</item>
+    </string-array>
+    <string-array name="settings_sensitivity_labels">
+        <item>매우 둔감</item>
+        <item>둔감</item>
+        <item>약간 둔감</item>
+        <item>보통</item>
+        <item>약간 민감</item>
+        <item>민감</item>
+        <item>매우 민감</item>
+    </string-array>
+    <string-array name="settings_vibration_labels">
+        <item>없음</item>
+        <item>짧게</item>
+        <item>보통</item>
+        <item>길게</item>
+    </string-array>
+    <string-array name="settings_volume_labels">
+        <item>약하게</item>
+        <item>10%</item>
+        <item>20%</item>
+        <item>30%</item>
+        <item>40%</item>
+        <item>보통</item>
+        <item>60%</item>
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>강하게</item>
+    </string-array>
+    <string-array name="settings_sound_theme_labels">
+        <item>테마 1</item>
+        <item>테마 2</item>
+        <item>테마 3</item>
+    </string-array>
 </resources>

@@ -91,7 +91,6 @@ enum class ThemePreset {
     SYSTEM_DYNAMIC,
     LIGHT,
     DARK,
-    PURPLE,
 }
 
 /** User preference modes controlling key press visual feedback. */
