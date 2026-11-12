@@ -20,6 +20,7 @@ import dev.cloudholic.ieumgeul.R
 class QuickMenuOverlay(context: Context) : FrameLayout(context) {
 
     var onEditPhrases: (() -> Unit)? = null
+    var onOpenSettings: (() -> Unit)? = null
     var onCloseKeyboard: (() -> Unit)? = null
 
     private val panel = LinearLayout(context).apply {
@@ -38,6 +39,10 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
         setBackgroundColor("#59000000".toColorInt())
         panel.addView(button(R.string.quick_menu_edit_phrases) {
             onEditPhrases?.invoke()
+            hide()
+        })
+        panel.addView(button(R.string.quick_menu_settings) {
+            onOpenSettings?.invoke()
             hide()
         })
         panel.addView(button(R.string.quick_menu_close_keyboard) {

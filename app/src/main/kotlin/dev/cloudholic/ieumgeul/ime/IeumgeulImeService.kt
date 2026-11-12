@@ -32,6 +32,7 @@ import dev.cloudholic.ieumgeul.model.QwertyHangulLayouts
 import dev.cloudholic.ieumgeul.model.ShiftState
 import dev.cloudholic.ieumgeul.model.buildMacroPanelLayout
 import dev.cloudholic.ieumgeul.settings.MacroEditorActivity
+import dev.cloudholic.ieumgeul.settings.SettingsActivity
 
 /** Android IME entry point bridging [KeyboardView], [CompositionSession], and [KeyboardModeState]. */
 class IeumgeulImeService : InputMethodService(),
@@ -87,6 +88,14 @@ class IeumgeulImeService : InputMethodService(),
                     modeState.openMacroPanel(MacroPanelKind.USER)
                 }
             }
+
+            quickMenu.onOpenSettings = {
+                startActivity(
+                    Intent(this, SettingsActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+
             quickMenu.onCloseKeyboard = { requestHideSelf(0) }
         }
 
