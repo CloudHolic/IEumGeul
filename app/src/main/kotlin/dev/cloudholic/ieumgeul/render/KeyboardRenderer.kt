@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import androidx.appcompat.content.res.AppCompatResources
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.KeyRole
@@ -206,7 +207,7 @@ internal class KeyboardRenderer(context: Context) {
     }
 
     private fun iconFor(iconRes: Int): Drawable = iconCache.getOrPut(iconRes) {
-        requireNotNull(iconContext.getDrawable(iconRes)) { "Missing key icon drawable" }
+        requireNotNull(AppCompatResources.getDrawable(iconContext, iconRes)) { "Missing key icon drawable" }
     }
 
     private fun drawIcon(canvas: Canvas, icon: Drawable, rect: RectF, color: Int) {

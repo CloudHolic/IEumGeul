@@ -78,28 +78,16 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
+                    android:drawablePadding="16dp"
                     android:gravity="center_vertical"
-                    android:padding="16dp">
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_key_settings"
-                        app:tint="?attr/colorPrimary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:text="@string/settings_system_keyboard_row"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                </LinearLayout>
+                    android:padding="16dp"
+                    android:text="@string/settings_system_keyboard_row"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    app:drawableStartCompat="@drawable/ic_key_settings"
+                    app:drawableTint="?attr/colorPrimary" />
 
             </com.google.android.material.card.MaterialCardView>
 

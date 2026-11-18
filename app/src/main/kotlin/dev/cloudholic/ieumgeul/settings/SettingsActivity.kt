@@ -19,8 +19,9 @@ import dev.cloudholic.ieumgeul.model.KeySoundTheme
 import dev.cloudholic.ieumgeul.model.KeyVibrationLevel
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.ThemePreset
+import androidx.core.view.isNotEmpty
 
-/** Launcher entry and settings host for spec §6.1 and §6.3 items. */
+/** Launcher entry and settings host. */
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
@@ -94,9 +95,9 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         addChoiceRow(sound, R.string.settings_item_sound_volume, R.array.settings_volume_labels,
-            appSettings.feedback.soundVolumePercent / 10 - 1) { index ->
+            appSettings.feedback.soundVolumePercent / 10) { index ->
             updateSettings { s ->
-                s.copy(feedback = s.feedback.copy(soundVolumePercent = (index + 1) * 10))
+                s.copy(feedback = s.feedback.copy(soundVolumePercent = index * 10))
             }
         }
         addSwitchRow(sound, R.string.settings_item_press_sound,
@@ -126,7 +127,7 @@ class SettingsActivity : AppCompatActivity() {
         checked: Boolean,
         onChange: (Boolean) -> Unit,
     ): SwitchSettingRow {
-        if (container.childCount > 0) container.addView(MaterialDivider(this))
+        if (container.isNotEmpty()) container.addView(MaterialDivider(this))
         return SwitchSettingRow(this).also {
             it.configure(titleRes, checked)
             it.onCheckedChange = onChange
@@ -143,7 +144,7 @@ class SettingsActivity : AppCompatActivity() {
         selectedIndex: Int,
         onSelect: (Int) -> Unit,
     ): ChoiceSettingRow {
-        if (container.childCount > 0) container.addView(MaterialDivider(this))
+        if (container.isNotEmpty()) container.addView(MaterialDivider(this))
         return ChoiceSettingRow(this).also {
             it.configure(titleRes, resources.getStringArray(labelsRes).toList(), selectedIndex)
             it.onSelect = onSelect

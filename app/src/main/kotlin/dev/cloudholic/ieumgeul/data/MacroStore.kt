@@ -53,8 +53,8 @@ class MacroStore(context: Context) {
         val array = JSONArray(raw)
         return List(array.length()) { index ->
             val entry = array.optJSONObject(index) ?: return@List null
-            val label = entry.optString(KEY_LABEL, null)
-            val body = entry.optString(KEY_BODY, null)
+            val label = if (entry.has(KEY_LABEL)) entry.getString(KEY_LABEL) else null
+            val body = if (entry.has(KEY_BODY)) entry.optString(KEY_BODY) else null
 
             if (label == null || body == null) null else MacroSlot(label, body)
         }
