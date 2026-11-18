@@ -26,6 +26,12 @@ internal class KeyGrid(private val context: Context) {
     val cells: List<KeyCell>
         field = ArrayList<KeyCell>(36)
 
+    /** Width scale applied to the main rows only. */
+    var mainGridScale = 1f
+
+    /** Horizontal placement of the freed margin, -4 through 4. */
+    var mainGridOffsetUnits = 0
+
     var utilityCells: List<KeyCell> = emptyList()
         private set
 
@@ -55,6 +61,10 @@ internal class KeyGrid(private val context: Context) {
 
         val usableWidth = (viewWidth - padHorizontalPx * 2).coerceAtLeast(1).toFloat()
         val leftOrigin = padHorizontalPx.toFloat()
+
+        val mainWidth = usableWidth * mainGridScale
+        val mainLeft = leftOrigin + (usableWidth - mainWidth) * (mainGridOffsetUnits + 4) / 8f
+
         var currentTop = padVerticalPx.toFloat()
 
         for (row in layout.mainRows) {
@@ -65,8 +75,8 @@ internal class KeyGrid(private val context: Context) {
                 row = row,
                 isUtilityRow = false,
                 minRowWeight = layout.minRowWeight,
-                leftOrigin = leftOrigin,
-                usableWidth = usableWidth,
+                leftOrigin = mainLeft,
+                usableWidth = mainWidth,
                 top = currentTop,
                 bottom = rowBottom,
             )

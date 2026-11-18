@@ -31,6 +31,13 @@
     <string name="settings_item_press_sound">버튼 누를때 소리 발생</string>
     <string name="settings_item_flick_sound">버튼 밀때 소리 발생</string>
     <string name="settings_item_sound_theme">버튼 소리 테마</string>
+    <string name="settings_section_layout">세로모드 자판 배치</string>
+    <string name="settings_item_hangul_variant">한글 자판 배열</string>
+    <string name="settings_item_english_variant">영문 자판 배열</string>
+    <string name="settings_item_number_variant">숫자 자판 배열</string>
+    <string name="settings_item_menu_order">하단 메뉴 배치</string>
+    <string name="settings_item_scale">세로 자판 크기</string>
+    <string name="settings_item_offset">세로 자판 위치</string>
     <string name="voice_input_missing">활성화된 시스템 음성 입력기가 없습니다. 시스템 키보드 설정을 확인해 주세요.</string>
 
     <string-array name="settings_theme_labels">
@@ -75,5 +82,41 @@
         <item>테마 1</item>
         <item>테마 2</item>
         <item>테마 3</item>
+    </string-array>
+    <string-array name="settings_hangul_variant_labels">
+        <item>[ㄱㄴㄷㄹㅁ] 천지인</item>
+        <item>[ㄱㄴㄷㄹㅁ] 가나다식</item>
+        <item>[ㅂㅈㄷㄱㅅ] 쿼티식</item>
+        <item>쿼티 자판</item>
+    </string-array>
+    <string-array name="settings_english_variant_labels">
+        <item>ABC 자판</item>
+        <item>쿼티 자판</item>
+    </string-array>
+    <string-array name="settings_number_variant_labels">
+        <item>123 자판</item>
+        <item>쿼티 자판</item>
+    </string-array>
+    <string-array name="settings_menu_order_labels">
+        <item>모드 | 공백 | 엔터 | 삭제</item>
+        <item>삭제 | 공백 | 엔터 | 모드</item>
+        <item>모드 | 공백 | 삭제 | 엔터</item>
+        <item>엔터 | 공백 | 모드 | 삭제</item>
+    </string-array>
+    <string-array name="settings_scale_labels">
+        <item>보통</item>
+        <item>약간 작게</item>
+        <item>작게</item>
+    </string-array>
+    <string-array name="settings_offset_labels">
+        <item>왼쪽</item>
+        <item>-75%</item>
+        <item>-50%</item>
+        <item>-25%</item>
+        <item>가운데</item>
+        <item>+25%</item>
+        <item>+50%</item>
+        <item>+75%</item>
+        <item>오른쪽</item>
     </string-array>
 </resources>

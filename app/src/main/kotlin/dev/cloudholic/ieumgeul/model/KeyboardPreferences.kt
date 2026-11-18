@@ -152,6 +152,26 @@ enum class UtilityRowOrder {
     DELETE_SPACE_ENTER_MODE,
     MODE_SPACE_DELETE_ENTER,
     ENTER_SPACE_MODE_DELETE,
+    ;
+
+    /** Reorders the 5-key utility row. */
+    fun reorder(base: List<KeySpec>): List<KeySpec> {
+        if (base.size != 5 || base.first().action != KeyAction.Menu) return base
+
+        val byAction = base.drop(1).associateBy { it.action }
+        val order = when(this) {
+            MODE_SPACE_ENTER_DELETE ->
+                listOf(KeyAction.ModeSwitch, KeyAction.Space, KeyAction.Enter, KeyAction.Backspace)
+            DELETE_SPACE_ENTER_MODE ->
+                listOf(KeyAction.Backspace, KeyAction.Space, KeyAction.Enter,  KeyAction.ModeSwitch)
+            MODE_SPACE_DELETE_ENTER ->
+                listOf(KeyAction.ModeSwitch, KeyAction.Space, KeyAction.Backspace, KeyAction.Enter)
+            ENTER_SPACE_MODE_DELETE ->
+                listOf(KeyAction.Enter, KeyAction.Space, KeyAction.ModeSwitch, KeyAction.Backspace)
+        }
+
+        return listOf(base.first()) + order.mapNotNull(byAction::get)
+    }
 }
 
 /** Key feedback settings. */

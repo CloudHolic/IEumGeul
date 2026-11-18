@@ -6,12 +6,13 @@ import android.graphics.Canvas
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
-import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.model.FlickSensitivity
 import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardMode
+import dev.cloudholic.ieumgeul.model.KeyboardOffset
+import dev.cloudholic.ieumgeul.model.KeyboardScale
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.ThemePreset
 import dev.cloudholic.ieumgeul.render.KeyGrid
@@ -109,6 +110,15 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
 
     fun applyFlickSensitivity(sensitivity: FlickSensitivity) {
         tracker.flickThresholdPx = sensitivity.thresholdDp * resources.displayMetrics.density
+    }
+
+    fun applyLayoutScale(scale: KeyboardScale, offset: KeyboardOffset) {
+        grid.mainGridScale = scale.ratio
+        grid.mainGridOffsetUnits = offset.units
+        grid.rebuild(layout, width)
+
+        requestLayout()
+        invalidate()
     }
 
     fun refreshTheme(preset: ThemePreset = themePreset) {

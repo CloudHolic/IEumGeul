@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isNotEmpty
 import com.google.android.material.divider.MaterialDivider
 import dev.cloudholic.ieumgeul.IeumgeulApplication
 import dev.cloudholic.ieumgeul.R
@@ -15,11 +16,16 @@ import dev.cloudholic.ieumgeul.data.AppSettings
 import dev.cloudholic.ieumgeul.data.SettingsRepository
 import dev.cloudholic.ieumgeul.databinding.ActivitySettingsBinding
 import dev.cloudholic.ieumgeul.model.FlickSensitivity
+import dev.cloudholic.ieumgeul.model.KeyboardOffset
+import dev.cloudholic.ieumgeul.model.KeyboardScale
 import dev.cloudholic.ieumgeul.model.KeySoundTheme
 import dev.cloudholic.ieumgeul.model.KeyVibrationLevel
+import dev.cloudholic.ieumgeul.model.PortraitEnglishVariant
+import dev.cloudholic.ieumgeul.model.PortraitHangulVariant
+import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.ThemePreset
-import androidx.core.view.isNotEmpty
+import dev.cloudholic.ieumgeul.model.UtilityRowOrder
 
 /** Launcher entry and settings host. */
 class SettingsActivity : AppCompatActivity() {
@@ -53,6 +59,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun bindRows() {
         val general = binding.sectionGeneral
         val sound = binding.sectionSound
+        val layout = binding.sectionLayout
 
         addChoiceRow(general, R.string.settings_item_theme, R.array.settings_theme_labels,
             ThemePreset.entries.indexOf(appSettings.themePreset)) { index ->
@@ -113,6 +120,31 @@ class SettingsActivity : AppCompatActivity() {
             updateSettings { s ->
                 s.copy(feedback = s.feedback.copy(soundTheme = KeySoundTheme.entries[index]))
             }
+        }
+
+        addChoiceRow(layout, R.string.settings_item_hangul_variant, R.array.settings_hangul_variant_labels,
+            PortraitHangulVariant.entries.indexOf(appSettings.hangulVariant)) { index ->
+            updateSettings { it.copy(hangulVariant = PortraitHangulVariant.entries[index]) }
+        }
+        addChoiceRow(layout, R.string.settings_item_english_variant, R.array.settings_english_variant_labels,
+            PortraitEnglishVariant.entries.indexOf(appSettings.englishVariant)) { index ->
+            updateSettings { it.copy(englishVariant = PortraitEnglishVariant.entries[index]) }
+        }
+        addChoiceRow(layout, R.string.settings_item_number_variant, R.array.settings_number_variant_labels,
+            PortraitNumberVariant.entries.indexOf(appSettings.numberVariant)) { index ->
+            updateSettings { it.copy(numberVariant = PortraitNumberVariant.entries[index]) }
+        }
+        addChoiceRow(layout, R.string.settings_item_menu_order, R.array.settings_menu_order_labels,
+            UtilityRowOrder.entries.indexOf(appSettings.utilityRowOrder)) { index ->
+            updateSettings { it.copy(utilityRowOrder = UtilityRowOrder.entries[index]) }
+        }
+        addChoiceRow(layout, R.string.settings_item_scale, R.array.settings_scale_labels,
+            KeyboardScale.entries.indexOf(appSettings.keyboardScale)) { index ->
+            updateSettings { it.copy(keyboardScale = KeyboardScale.entries[index]) }
+        }
+        addChoiceRow(layout, R.string.settings_item_offset, R.array.settings_offset_labels,
+            KeyboardOffset.entries.indexOf(appSettings.keyboardOffset)) { index ->
+            updateSettings { it.copy(keyboardOffset = KeyboardOffset.entries[index]) }
         }
     }
 

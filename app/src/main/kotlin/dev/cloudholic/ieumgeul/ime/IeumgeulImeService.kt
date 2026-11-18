@@ -315,10 +315,16 @@ class IeumgeulImeService : InputMethodService(),
 
     private fun applyKeyboardSettings() {
         keyboardView?.applyFlickSensitivity(appSettings.flickSensitivity)
+        keyboardView?.applyLayoutScale(appSettings.keyboardScale, appSettings.keyboardOffset)
         keyboardView?.refreshTheme(appSettings.themePreset)
     }
 
     private fun resolveActiveLayout(): KeyboardLayout {
+        val base = resolveBaseLayout()
+        return base.copy(utilityRow = appSettings.utilityRowOrder.reorder(base.utilityRow))
+    }
+
+    private fun resolveBaseLayout(): KeyboardLayout {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (isLandscape) {
             return when (modeState.activeMode) {
