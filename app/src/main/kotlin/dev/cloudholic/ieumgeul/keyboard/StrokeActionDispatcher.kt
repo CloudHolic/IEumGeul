@@ -158,7 +158,7 @@ internal object StrokeActionDispatcher {
                     listeners.editing.onBackspaceFlick(direction)
                 }
             }
-            KeyAction.OpenSymbolBoard, is KeyAction.OpenMacroPanel, is KeyAction.EditMacroSlot -> {}
+            KeyAction.OpenSettings, KeyAction.OpenSymbolBoard, is KeyAction.OpenMacroPanel, is KeyAction.EditMacroSlot -> {}
         }
     }
 

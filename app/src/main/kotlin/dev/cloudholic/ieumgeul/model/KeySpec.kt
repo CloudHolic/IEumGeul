@@ -95,6 +95,7 @@ sealed interface KeyAction {
     data class OpenMacroPanel(val kind: MacroPanelKind) : KeyAction
     data class EditMacroSlot(val kind: MacroPanelKind, val index: Int) : KeyAction
 
+    data object OpenSettings : KeyAction
     data object ReturnToBase : KeyAction
     data object Menu : KeyAction
     data object ModeSwitch : KeyAction

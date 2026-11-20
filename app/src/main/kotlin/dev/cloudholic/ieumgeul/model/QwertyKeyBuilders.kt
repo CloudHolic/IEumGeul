@@ -17,6 +17,7 @@ internal fun buildQwertyUtilityRow(
         subIcon = R.drawable.ic_key_settings,
         role = KeyRole.FUNCTION,
         weight = 1.3f,
+        longPressAction = KeyAction.OpenSettings,
         action = KeyAction.QwertyModeSwitch(firstTarget),
     ),
     KeySpec(

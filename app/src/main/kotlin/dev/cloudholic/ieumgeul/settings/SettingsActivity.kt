@@ -1,14 +1,20 @@
 package dev.cloudholic.ieumgeul.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isNotEmpty
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.divider.MaterialDivider
 import dev.cloudholic.ieumgeul.IeumgeulApplication
 import dev.cloudholic.ieumgeul.R
@@ -26,6 +32,7 @@ import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.ThemePreset
 import dev.cloudholic.ieumgeul.model.UtilityRowOrder
+import androidx.core.net.toUri
 
 /** Launcher entry and settings host. */
 class SettingsActivity : AppCompatActivity() {
@@ -60,6 +67,7 @@ class SettingsActivity : AppCompatActivity() {
         val general = binding.sectionGeneral
         val sound = binding.sectionSound
         val layout = binding.sectionLayout
+        val help = binding.sectionHelp
 
         addChoiceRow(general, R.string.settings_item_theme, R.array.settings_theme_labels,
             ThemePreset.entries.indexOf(appSettings.themePreset)) { index ->
@@ -146,12 +154,43 @@ class SettingsActivity : AppCompatActivity() {
             KeyboardOffset.entries.indexOf(appSettings.keyboardOffset)) { index ->
             updateSettings { it.copy(keyboardOffset = KeyboardOffset.entries[index]) }
         }
+
+        addActionRow(help, R.string.settings_item_tips) {
+            startActivity(Intent(this, UsageTipsActivity::class.java))
+        }
+        addActionRow(help, R.string.settings_item_macro_manager) {
+            startActivity(Intent(this, MacroManagerActivity::class.java))
+        }
+        addActionRow(help, R.string.settings_item_contact) {
+            showContactDialog()
+        }
+        addActionRow(
+            help,
+            R.string.settings_item_version,
+            getString(R.string.settings_item_version_summary, appVersion()),
+        ) {
+            showPrivacyDialog()
+        }
     }
 
     private fun updateSettings(transform: (AppSettings) -> AppSettings) {
         appSettings = transform(appSettings)
         repository.save(appSettings)
     }
+
+    private fun addActionRow(container: LinearLayout, titleRes: Int, summary: String? = null, onAction: () -> Unit) {
+        if (container.isNotEmpty()) container.addView(MaterialDivider(this))
+        ActionSettingRow(this).also {
+            it.configure(titleRes, summary)
+            it.onAction = onAction
+            container.addView(it, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+        }
+    }
+
+    private fun appVersion(): String =
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
 
     private fun addSwitchRow(
         container: LinearLayout,
@@ -184,5 +223,37 @@ class SettingsActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
         }
+    }
+
+    private fun showContactDialog() {
+        val address = getString(R.string.contact_address)
+        val body = getString(R.string.contact_body_template, appVersion(), Build.VERSION.RELEASE ?: "?")
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_item_contact)
+            .setMessage(getString(R.string.contact_message, address))
+            .setPositiveButton(R.string.contact_send) { _, _ ->
+                val intent = Intent(Intent.ACTION_SENDTO).apply {
+                    data = "mailto:".toUri()
+                    putExtra(Intent.EXTRA_EMAIL, arrayOf(address))
+                    putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name))
+                    putExtra(Intent.EXTRA_TEXT, body)
+                }
+                startActivity(intent)
+            }
+            .setNeutralButton(R.string.contact_copy) { _, _ ->
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), address))
+                Toast.makeText(this, R.string.contact_copied, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.settings_cancel, null)
+            .show()
+    }
+
+    private fun showPrivacyDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_item_version)
+            .setMessage(getString(R.string.privacy_message, appVersion()))
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 }

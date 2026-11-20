@@ -1,13 +1,14 @@
 package dev.cloudholic.ieumgeul.model
 
+import androidx.core.view.children
 import dev.cloudholic.ieumgeul.R
 
 /** Kind of a macro panel plus its fixed ↺ cell (1-based row/column). */
-enum class MacroPanelKind(val returnRow: Int, val returnColumn: Int) {
-    HAPPY(returnRow = 1, returnColumn = 1),
-    SAD(returnRow = 2, returnColumn = 1),
-    HEART(returnRow = 3, returnColumn = 1),
-    USER(returnRow = 1, returnColumn = 5),
+enum class MacroPanelKind(val returnRow: Int, val returnColumn: Int, val label: String) {
+    HAPPY(returnRow = 1, returnColumn = 1, label = "^^"),
+    SAD(returnRow = 2, returnColumn = 1, label = "ㅠㅠ"),
+    HEART(returnRow = 3, returnColumn = 1, label = "♥"),
+    USER(returnRow = 1, returnColumn = 5, label = "사용자"),
 }
 
 /** One macro slot: [label] is drawn on the keycap and [body] is committed on tap. */

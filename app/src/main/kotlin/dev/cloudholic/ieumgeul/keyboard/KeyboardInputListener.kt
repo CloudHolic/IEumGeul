@@ -39,6 +39,7 @@ interface KeyboardModeListener {
 
 /** Menu, panel, and hide callbacks for keyboard-level UI. */
 interface KeyboardPanelListener {
+    fun onOpenSettings()
     fun onHideKeyboardRequest()
     fun onMenuTap()
     fun onMenuFlick(direction: GestureDirection)

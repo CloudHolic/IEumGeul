@@ -5,6 +5,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -102,6 +103,47 @@ class ChoiceSettingRow(context: Context) : LinearLayout(context) {
             }
             .setNegativeButton(R.string.settings_cancel, null)
             .show()
+    }
+
+    private fun dp(value: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
+}
+
+/** Setting-like row that performs an action on tap (navigation rows in the help section). */
+class ActionSettingRow(context: Context) : LinearLayout(context) {
+
+    private val titleView = TextView(context).apply { textSize = 16f }
+
+    private val summaryView = TextView(context).apply {
+        textSize = 14f
+        setTextColor(MaterialColors.getColor(this, android.R.attr.textColorSecondary, 0))
+    }
+
+    var onAction: (() -> Unit)? = null
+
+    init {
+        orientation = VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(64)
+        setPadding(dp(20), dp(12), dp(20), dp(12))
+        isClickable = true
+        isFocusable = true
+        val typed = TypedValue()
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, typed, true)
+        setBackgroundResource(typed.resourceId)
+
+        titleView.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+        addView(titleView)
+        addView(summaryView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(2)
+        })
+        setOnClickListener { onAction?.invoke() }
+    }
+
+    fun configure(titleRes: Int, summary: String? = null) {
+        titleView.setText(titleRes)
+        summaryView.text = summary.orEmpty()
+        summaryView.isVisible = !summary.isNullOrEmpty()
     }
 
     private fun dp(value: Int): Int =

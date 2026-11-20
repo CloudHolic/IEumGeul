@@ -35,6 +35,18 @@
             android:theme="@style/Theme.IEumGeul" />
 
         <activity
+            android:name=".settings.UsageTipsActivity"
+            android:exported="false"
+            android:label="@string/usage_tips_title"
+            android:theme="@style/Theme.IEumGeul" />
+
+        <activity
+            android:name=".settings.MacroManagerActivity"
+            android:exported="false"
+            android:label="@string/macro_manager_title"
+            android:theme="@style/Theme.IEumGeul" />
+
+        <activity
             android:name=".settings.SettingsActivity"
             android:exported="true"
             android:theme="@style/Theme.IEumGeul">

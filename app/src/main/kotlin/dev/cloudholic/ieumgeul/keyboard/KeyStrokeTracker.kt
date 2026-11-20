@@ -99,6 +99,7 @@ internal class KeyStrokeTracker(
 
             when (longPressAction) {
                 is KeyAction.CommitText -> listeners?.typing?.onCommitLiteral(longPressAction.text)
+                KeyAction.OpenSettings -> listeners?.panels?.onOpenSettings()
                 KeyAction.OpenSymbolBoard -> listeners?.panels?.onOpenSymbolBoard()
                 is KeyAction.OpenMacroPanel -> listeners?.panels?.onOpenMacroPanel(longPressAction.kind)
                 is KeyAction.EditMacroSlot -> listeners?.panels?.onEditMacroSlot(longPressAction.kind, longPressAction.index)

@@ -33,6 +33,7 @@ import dev.cloudholic.ieumgeul.model.ShiftState
 import dev.cloudholic.ieumgeul.model.buildMacroPanelLayout
 import dev.cloudholic.ieumgeul.settings.MacroEditorActivity
 import dev.cloudholic.ieumgeul.settings.SettingsActivity
+import dev.cloudholic.ieumgeul.settings.UsageTipsActivity
 
 /** Android IME entry point bridging [KeyboardView], [CompositionSession], and [KeyboardModeState]. */
 class IeumgeulImeService : InputMethodService(),
@@ -83,18 +84,20 @@ class IeumgeulImeService : InputMethodService(),
             syncKeyboardViewState()
         }
         val overlay = QuickMenuOverlay(this).also { quickMenu ->
+            quickMenu.onOpenTips = {
+                startActivity(
+                    Intent(this, UsageTipsActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+
             quickMenu.onEditPhrases = {
                 if (modeState.activeMode == KeyboardMode.HANGUL) {
                     modeState.openMacroPanel(MacroPanelKind.USER)
                 }
             }
 
-            quickMenu.onOpenSettings = {
-                startActivity(
-                    Intent(this, SettingsActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
+            quickMenu.onOpenSettings = { onOpenSettings() }
 
             quickMenu.onCloseKeyboard = { requestHideSelf(0) }
         }
@@ -272,9 +275,22 @@ class IeumgeulImeService : InputMethodService(),
         if (overlay.isShowing()) overlay.hide() else overlay.show()
     }
 
+    override fun onOpenSettings() {
+        startActivity(
+            Intent(this, SettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
     override fun onMenuFlick(direction: GestureDirection) {
-        if (direction == GestureDirection.UP) {
-            VoiceImeSwitcher.switch(this)
+        when (direction) {
+            GestureDirection.UP -> VoiceImeSwitcher.switch(this)
+            GestureDirection.LEFT ->
+                startActivity(
+                    Intent(this, UsageTipsActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            else -> {}
         }
     }
 

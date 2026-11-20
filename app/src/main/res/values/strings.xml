@@ -39,6 +39,33 @@
     <string name="settings_item_scale">세로 자판 크기</string>
     <string name="settings_item_offset">세로 자판 위치</string>
     <string name="voice_input_missing">활성화된 시스템 음성 입력기가 없습니다. 시스템 키보드 설정을 확인해 주세요.</string>
+    <string name="quick_menu_tips">사용법 및 팁</string>
+    <string name="settings_section_help">도움말</string>
+    <string name="settings_item_tips">사용법 및 입력 팁</string>
+    <string name="settings_item_macro_manager">이모티콘 및 상용구 관리</string>
+    <string name="settings_item_contact">개발자에게 문의하기</string>
+    <string name="settings_item_version">버전 및 개인정보 보호</string>
+    <string name="settings_item_version_summary">버전 %s</string>
+    <string name="contact_address">contact@example.com</string>
+    <string name="contact_message">문의는 %s 로 보내주세요.</string>
+    <string name="contact_send">이메일 앱으로 보내기</string>
+    <string name="contact_copy">주소 복사</string>
+    <string name="contact_copied">주소가 복사되었습니다.</string>
+    <string name="contact_body_template">앱 버전: %1$s\nAndroid 버전: %2$s\n\n(문의 내용을 적어주세요)</string>
+    <string name="privacy_message">이음글 %1$s\n\n이음글은 사용자가 입력하는 모든 내용을 수집·저장·전송하지 않습니다. 키보드 동작에 필요한 정보(설정·상용구)만 기기 안에 저장하며, 네트워크 연결을 사용하지 않습니다.</string>
+    <string name="usage_tips_title">사용법 및 입력 팁</string>
+    <string name="tips_hangul_title">한글 기본·멀티밀기</string>
+    <string name="tips_hangul_body">• 자음 키를 누른 채 상하좌우로 밀어 모음을 결합합니다 (ㄱ + 우측 → 가)\n• 같은 방향으로 두 번·세 번 밀기: ㅑ/ㅕ/ㅛ/ㅠ/ㅐ/ㅔ/ㅘ/ㅙ/ㅝ/ㅞ\n• ㅜ + 위 = ㅟ 예외 조합\n• 가나다식·쿼티식의 [ㅣ·ㅡ] 키는 천지인 방식(점 결합)으로도 사용할 수 있습니다</string>
+    <string name="tips_batch_title">빠른 받침·연속 음절</string>
+    <string name="tips_batch_body">• 이어밀기: 중성 밀기 후 다른 자음 위에서 손을 떼면 받침까지 한 번에 입력 (ㄱ→ 드래그 후 ㅇ에서 떼면 강)\n• [다음글 입력 ↵] 드래그 확정: 가가, 고가처럼 다음 글자를 이어서 입력\n• 된소리 분리: 갇 + ㄷ → 가ㄸ (예사소리 두 번 탭)\n• [ㅣㅡ] 대각선 밀기로 ㅢ, 연속 드래그로 개 입력</string>
+    <string name="tips_english_title">영문·쿼티 제스처</string>
+    <string name="tips_english_body">• ABC 자판 9방향: 키를 밀어 대소문자·숫자·원문자·로마숫자 입력\n• 문장부호 키 ↑ 밀기: 대소문자 전환\n• 쿼티 키 ↑ 밀기: Shift, ↓ 밀기: 숫자·기호\n• ⇧ 두 번 탭: Caps Lock</string>
+    <string name="tips_utility_title">하단 기능 키 숨은 제스처</string>
+    <string name="tips_utility_body">• 메뉴 키 → : 문장부호·도메인 슬라이드 바 / ↑ : 음성 입력 전환 / ↓ : 키보드 숨기기 / ← : 사용법 및 팁\n• 공백 키 4방향 밀기: 커서 이동\n• 삭제 키 ← : 단어 삭제 / ↑ : 줄 삭제 / → : 우측 글자 삭제\n• 엔터 키 ↓ : 강제 줄바꿈</string>
+    <string name="macro_manager_title">이모티콘 및 상용구 관리</string>
+    <string name="macro_manager_restore_all">전체 기본값 초기화</string>
+    <string name="macro_manager_restore_all_message">현재 패널의 모든 슬롯을 기본값으로 되돌립니다.</string>
+    <string name="macro_manager_restore">초기화</string>
 
     <string-array name="settings_theme_labels">
         <item>시스템 동적 색상</item>
