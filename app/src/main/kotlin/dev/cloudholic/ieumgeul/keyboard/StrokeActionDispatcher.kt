@@ -128,6 +128,7 @@ internal object StrokeActionDispatcher {
                 null -> listeners.panels.onMenuTap()
                 GestureDirection.DOWN -> listeners.panels.onHideKeyboardRequest()
                 GestureDirection.UP -> listeners.panels.onMenuFlick(GestureDirection.UP)
+                GestureDirection.LEFT -> listeners.panels.onMenuFlick(GestureDirection.LEFT)
                 else -> {}
             }
             KeyAction.ModeSwitch -> {

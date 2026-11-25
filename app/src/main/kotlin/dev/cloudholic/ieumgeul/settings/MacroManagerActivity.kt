@@ -88,6 +88,8 @@ class MacroManagerActivity : AppCompatActivity() {
                 )
             }
 
+            val showsBody = body != label
+            val labelWeight = if (showsBody) 0.35f else 1f
             addView(
                 TextView(this@MacroManagerActivity).apply {
                     text = label
@@ -95,25 +97,27 @@ class MacroManagerActivity : AppCompatActivity() {
                     isSingleLine = true
                     ellipsize = TextUtils.TruncateAt.END
                 },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.35f),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, labelWeight),
             )
-            addView(
-                TextView(this@MacroManagerActivity).apply {
-                    text = body
-                    textSize = 14f
-                    setPadding(dp(12), 0, 0, 0)
-                    setTextColor(
-                        MaterialColors.getColor(
-                            this,
-                            com.google.android.material.R.attr.colorOnSurfaceVariant,
-                            0,
-                        ),
-                    )
-                    isSingleLine = true
-                    ellipsize = TextUtils.TruncateAt.END
-                },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.65f),
-            )
+            if (showsBody) {
+                addView(
+                    TextView(this@MacroManagerActivity).apply {
+                        text = body
+                        textSize = 14f
+                        setPadding(dp(12), 0, 0, 0)
+                        setTextColor(
+                            MaterialColors.getColor(
+                                this,
+                                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                                0,
+                            ),
+                        )
+                        isSingleLine = true
+                        ellipsize = TextUtils.TruncateAt.END
+                    },
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.65f),
+                )
+            }
         }
 
     private fun confirmRestoreAll() {
