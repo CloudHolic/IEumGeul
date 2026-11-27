@@ -156,6 +156,8 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
             requestLayout()
         }
 
+        post { requestLayout() }
+
         return insets
     }
 

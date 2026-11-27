@@ -46,7 +46,7 @@
     <string name="settings_item_contact">개발자에게 문의하기</string>
     <string name="settings_item_version">버전 및 개인정보 보호</string>
     <string name="settings_item_version_summary">버전 %s</string>
-    <string name="contact_address">contact@example.com</string>
+    <string name="contact_address">cloudholic@pm.me</string>
     <string name="contact_message">문의는 %s 로 보내주세요.</string>
     <string name="contact_send">이메일 앱으로 보내기</string>
     <string name="contact_copy">주소 복사</string>
