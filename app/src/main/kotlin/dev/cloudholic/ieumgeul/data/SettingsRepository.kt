@@ -2,6 +2,7 @@ package dev.cloudholic.ieumgeul.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import dev.cloudholic.ieumgeul.model.FeedbackSettings
 import dev.cloudholic.ieumgeul.model.FlickSensitivity
 import dev.cloudholic.ieumgeul.model.KeySoundTheme
@@ -14,7 +15,6 @@ import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.ThemePreset
 import dev.cloudholic.ieumgeul.model.UtilityRowOrder
-import androidx.core.content.edit
 
 /** All user-adjustable settings. */
 data class AppSettings(

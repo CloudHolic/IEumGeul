@@ -15,12 +15,13 @@ import androidx.core.view.isVisible
 import com.google.android.material.R as MaterialR
 import com.google.android.material.color.MaterialColors
 import dev.cloudholic.ieumgeul.R
+import dev.cloudholic.ieumgeul.render.dp
 
 /** Quick action panel shown above the keyboard. */
 class QuickMenuOverlay(context: Context) : FrameLayout(context) {
 
     companion object {
-        private const val PANEL_CORNER_DP = 12f
+        private const val PANEL_CORNER_DP = 12
     }
 
     var onOpenTips: (() -> Unit)? = null
@@ -32,10 +33,10 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
         orientation = LinearLayout.VERTICAL
         background = GradientDrawable().apply {
             setColor(MaterialColors.getColor(context, MaterialR.attr.colorSurfaceContainer, 0xFFF5F5F5.toInt()))
-            cornerRadius = dp(PANEL_CORNER_DP).toFloat()
+            cornerRadius = context.dp(PANEL_CORNER_DP).toFloat()
         }
-        setPadding(0, dp(6f), 0, dp(6f))
-        elevation = dp(6f).toFloat()
+        setPadding(0, context.dp(6), 0, context.dp(6))
+        elevation = context.dp(6).toFloat()
     }
 
     init {
@@ -63,7 +64,7 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
         addView(
             panel,
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = dp(12f)
+                topMargin = context.dp(12)
             },
         )
     }
@@ -96,7 +97,7 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20f), dp(10f), dp(28f), dp(10f))
+            setPadding(context.dp(20), context.dp(10), context.dp(28), context.dp(10))
 
             isClickable = true
             isFocusable = true
@@ -123,13 +124,9 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
                     setTextColor(
                         MaterialColors.getColor(this, MaterialR.attr.colorOnSurface, 0xFF000000.toInt()),
                     )
-                    setPadding(dp(14f), 0, 0, 0)
+                    setPadding(context.dp(14), 0, 0, 0)
                 },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT),
             )
         }
-
-    private fun dp(value: Float): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics).toInt()
-
 }

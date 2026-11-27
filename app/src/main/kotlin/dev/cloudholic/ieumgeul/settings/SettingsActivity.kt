@@ -4,15 +4,14 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.net.toUri
 import androidx.core.view.isNotEmpty
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.divider.MaterialDivider
@@ -32,7 +31,6 @@ import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
 import dev.cloudholic.ieumgeul.model.PreviewMode
 import dev.cloudholic.ieumgeul.model.ThemePreset
 import dev.cloudholic.ieumgeul.model.UtilityRowOrder
-import androidx.core.net.toUri
 
 /** Launcher entry and settings host. */
 class SettingsActivity : AppCompatActivity() {
@@ -45,14 +43,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.settingsScroll) { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        binding.root.padForSystemBars()
 
         repository = SettingsRepository(this)
         appSettings = repository.snapshot()
@@ -197,9 +188,9 @@ class SettingsActivity : AppCompatActivity() {
         titleRes: Int,
         checked: Boolean,
         onChange: (Boolean) -> Unit,
-    ): SwitchSettingRow {
+    ) {
         if (container.isNotEmpty()) container.addView(MaterialDivider(this))
-        return SwitchSettingRow(this).also {
+        SwitchSettingRow(this).also {
             it.configure(titleRes, checked)
             it.onCheckedChange = onChange
             container.addView(it, LinearLayout.LayoutParams(
@@ -214,9 +205,9 @@ class SettingsActivity : AppCompatActivity() {
         labelsRes: Int,
         selectedIndex: Int,
         onSelect: (Int) -> Unit,
-    ): ChoiceSettingRow {
+    ) {
         if (container.isNotEmpty()) container.addView(MaterialDivider(this))
-        return ChoiceSettingRow(this).also {
+        ChoiceSettingRow(this).also {
             it.configure(titleRes, resources.getStringArray(labelsRes).toList(), selectedIndex)
             it.onSelect = onSelect
             container.addView(it, LinearLayout.LayoutParams(

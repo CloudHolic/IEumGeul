@@ -9,8 +9,6 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -19,6 +17,7 @@ import dev.cloudholic.ieumgeul.data.MacroStore
 import dev.cloudholic.ieumgeul.databinding.ActivityMacroManagerBinding
 import dev.cloudholic.ieumgeul.model.MacroDefaults
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
+import dev.cloudholic.ieumgeul.render.dp
 
 /** Lists the 56 macro slots for the four panels; taps open the slot editor. */
 class MacroManagerActivity : AppCompatActivity() {
@@ -31,14 +30,7 @@ class MacroManagerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMacroManagerBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.macroManagerScroll) { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        binding.root.padForSystemBars()
 
         store = MacroStore(this)
         MacroPanelKind.entries.forEach { kind ->
@@ -76,7 +68,7 @@ class MacroManagerActivity : AppCompatActivity() {
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(context.dp(16), context.dp(12), context.dp(16), context.dp(12))
             isClickable = true
             isFocusable = true
             val typed = TypedValue()
@@ -104,7 +96,7 @@ class MacroManagerActivity : AppCompatActivity() {
                     TextView(this@MacroManagerActivity).apply {
                         text = body
                         textSize = 14f
-                        setPadding(dp(12), 0, 0, 0)
+                        setPadding(context.dp(12), 0, 0, 0)
                         setTextColor(
                             MaterialColors.getColor(
                                 this,
@@ -133,7 +125,4 @@ class MacroManagerActivity : AppCompatActivity() {
             .setNegativeButton(R.string.settings_cancel, null)
             .show()
     }
-
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 }

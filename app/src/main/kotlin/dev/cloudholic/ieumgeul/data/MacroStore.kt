@@ -1,13 +1,13 @@
 package dev.cloudholic.ieumgeul.data
 
 import android.content.Context
+import androidx.core.content.edit
 import dev.cloudholic.ieumgeul.model.MacroDefaults
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
 import dev.cloudholic.ieumgeul.model.MacroSlot
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.core.content.edit
 
 /** SharedPreferences-backed storage for macro panel slots. */
 class MacroStore(context: Context) {
@@ -41,10 +41,6 @@ class MacroStore(context: Context) {
         val merged = slots(kind).toMutableList()
         merged[index] = slot
         preferences.edit { putString(preferencesKey(kind), serialize(merged)) }
-    }
-
-    fun restoreDefault(kind: MacroPanelKind, index: Int) {
-        update(kind, index, MacroDefaults.forKind(kind)[index])
     }
 
     private fun preferencesKey(kind: MacroPanelKind): String = "macro_${kind.name.lowercase()}"

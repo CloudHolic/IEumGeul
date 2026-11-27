@@ -6,8 +6,6 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.data.MacroStore
 import dev.cloudholic.ieumgeul.databinding.ActivityMacroEditorBinding
@@ -38,15 +36,7 @@ class MacroEditorActivity : AppCompatActivity() {
 
         binding = ActivityMacroEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.macroEditorScroll) { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        binding.root.padForSystemBars()
 
         val parsedKind = intent.getStringExtra(EXTRA_KIND)
             ?.let { name -> MacroPanelKind.entries.firstOrNull { it.name == name } }

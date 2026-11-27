@@ -10,6 +10,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import dev.cloudholic.ieumgeul.R
+import dev.cloudholic.ieumgeul.render.dp
 
 /** Setting row with a title and a Material switch. */
 class SwitchSettingRow(context: Context) : LinearLayout(context) {
@@ -23,8 +24,8 @@ class SwitchSettingRow(context: Context) : LinearLayout(context) {
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(64)
-        setPadding(dp(20), dp(8), dp(20), dp(8))
+        minimumHeight = context.dp(64)
+        setPadding(context.dp(20), context.dp(8), context.dp(20), context.dp(8))
 
         titleView.layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
         addView(titleView)
@@ -37,32 +38,23 @@ class SwitchSettingRow(context: Context) : LinearLayout(context) {
         titleView.setText(titleRes)
         switchView.isChecked = checked
     }
-
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 }
 
-/** Setting row showing the current selection; opens an M3 single-choice dialog on tap. */
-class ChoiceSettingRow(context: Context) : LinearLayout(context) {
+/** Title-plus-summary row body shared by the rows that react to taps. */
+abstract class TitledSettingRow(context: Context) : LinearLayout(context) {
 
-    private val titleView = TextView(context).apply { textSize = 16f }
+    protected val titleView = TextView(context).apply { textSize = 16f }
 
-    private val summaryView = TextView(context).apply {
+    protected val summaryView = TextView(context).apply {
         textSize = 14f
         setTextColor(MaterialColors.getColor(this, android.R.attr.textColorSecondary, 0))
     }
 
-    private var dialogTitleRes = 0
-    private var entries: List<String> = emptyList()
-    private var selectedIndex = -1
-
-    var onSelect: ((Int) -> Unit)? = null
-
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(64)
-        setPadding(dp(20), dp(12), dp(20), dp(12))
+        minimumHeight = context.dp(64)
+        setPadding(context.dp(20), context.dp(12), context.dp(20), context.dp(12))
         isClickable = true
         isFocusable = true
 
@@ -73,8 +65,21 @@ class ChoiceSettingRow(context: Context) : LinearLayout(context) {
         titleView.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
         addView(titleView)
         addView(summaryView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(2)
+            topMargin = context.dp(2)
         })
+    }
+}
+
+/** Setting row showing the current selection; opens an M3 single-choice dialog on tap. */
+class ChoiceSettingRow(context: Context) : TitledSettingRow(context) {
+
+    private var dialogTitleRes = 0
+    private var entries: List<String> = emptyList()
+    private var selectedIndex = -1
+
+    var onSelect: ((Int) -> Unit)? = null
+
+    init {
         setOnClickListener { showPicker() }
     }
 
@@ -104,39 +109,14 @@ class ChoiceSettingRow(context: Context) : LinearLayout(context) {
             .setNegativeButton(R.string.settings_cancel, null)
             .show()
     }
-
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 }
 
 /** Setting-like row that performs an action on tap (navigation rows in the help section). */
-class ActionSettingRow(context: Context) : LinearLayout(context) {
-
-    private val titleView = TextView(context).apply { textSize = 16f }
-
-    private val summaryView = TextView(context).apply {
-        textSize = 14f
-        setTextColor(MaterialColors.getColor(this, android.R.attr.textColorSecondary, 0))
-    }
+class ActionSettingRow(context: Context) : TitledSettingRow(context) {
 
     var onAction: (() -> Unit)? = null
 
     init {
-        orientation = VERTICAL
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(64)
-        setPadding(dp(20), dp(12), dp(20), dp(12))
-        isClickable = true
-        isFocusable = true
-        val typed = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, typed, true)
-        setBackgroundResource(typed.resourceId)
-
-        titleView.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-        addView(titleView)
-        addView(summaryView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(2)
-        })
         setOnClickListener { onAction?.invoke() }
     }
 
@@ -145,7 +125,4 @@ class ActionSettingRow(context: Context) : LinearLayout(context) {
         summaryView.text = summary.orEmpty()
         summaryView.isVisible = !summary.isNullOrEmpty()
     }
-
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 }

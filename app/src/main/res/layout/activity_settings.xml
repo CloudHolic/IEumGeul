@@ -25,10 +25,32 @@
             android:paddingHorizontal="12dp"
             android:paddingBottom="24dp">
 
-            <TextView
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/system_keyboard_row"
+                style="?attr/materialCardViewFilledStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="16dp"
+                    android:gravity="center_vertical"
+                    android:padding="16dp"
+                    android:text="@string/settings_system_keyboard_row"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    app:drawableStartCompat="@drawable/ic_key_settings"
+                    app:drawableTint="?attr/colorPrimary" />
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
                 android:layout_marginBottom="8dp"
                 android:paddingHorizontal="16dp"
                 android:text="@string/settings_section_general"
@@ -111,28 +133,6 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/system_keyboard_row"
-                style="?attr/materialCardViewFilledStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:clickable="true"
-                android:focusable="true">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:drawablePadding="16dp"
-                    android:gravity="center_vertical"
-                    android:padding="16dp"
-                    android:text="@string/settings_system_keyboard_row"
-                    android:textAppearance="?attr/textAppearanceBodyLarge"
-                    app:drawableStartCompat="@drawable/ic_key_settings"
-                    app:drawableTint="?attr/colorPrimary" />
-
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>

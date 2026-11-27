@@ -128,13 +128,6 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
         invalidate()
     }
 
-    fun refreshConfiguration() {
-        grid.refreshDimensions()
-        grid.rebuild(layout, width)
-        refreshTheme()
-        requestLayout()
-    }
-
     fun dismissPopup() {
         previewPopup.dismiss()
     }
