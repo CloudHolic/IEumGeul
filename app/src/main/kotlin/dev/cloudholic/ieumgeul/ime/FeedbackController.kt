@@ -3,6 +3,7 @@ package dev.cloudholic.ieumgeul.ime
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import dev.cloudholic.ieumgeul.keyboard.KeyFeedbackListener
@@ -13,12 +14,18 @@ import dev.cloudholic.ieumgeul.model.KeyVibrationLevel
 /** Haptic and sound feedback for key presses and flicks. */
 class FeedbackController(context: Context) : KeyFeedbackListener {
 
+    companion object {
+        private const val RINGER_MODE_REFRESH_MS = 1000L
+    }
+
     var settings = FeedbackSettings()
 
     private val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private var toneGenerator: ToneGenerator? = null
     private var toneVolumePercent = -1
+    private var ringerModeAllowsSound = false
+    private var ringerModeCheckedAtMs = -RINGER_MODE_REFRESH_MS
 
     private data class ToneSpec(val toneType: Int, val durationMs: Int)
 
@@ -61,7 +68,7 @@ class FeedbackController(context: Context) : KeyFeedbackListener {
     }
 
     private fun playTone(spec: ToneSpec) {
-        if (audioManager?.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        if (!soundAllowedByRingerMode()) return
 
         val volume = settings.soundVolumePercent.coerceIn(ToneGenerator.MIN_VOLUME, ToneGenerator.MAX_VOLUME)
         if (toneGenerator == null || toneVolumePercent != volume) {
@@ -77,5 +84,15 @@ class FeedbackController(context: Context) : KeyFeedbackListener {
         }
 
         toneGenerator?.startTone(spec.toneType, spec.durationMs)
+    }
+
+    private fun soundAllowedByRingerMode(): Boolean {
+        val now = SystemClock.uptimeMillis()
+        if (now - ringerModeCheckedAtMs >= RINGER_MODE_REFRESH_MS) {
+            ringerModeCheckedAtMs = now
+            ringerModeAllowsSound = audioManager?.ringerMode == AudioManager.RINGER_MODE_NORMAL
+        }
+
+        return ringerModeAllowsSound
     }
 }

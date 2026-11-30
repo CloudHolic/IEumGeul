@@ -20,17 +20,9 @@ import dev.cloudholic.ieumgeul.keyboard.KeyboardPanelListener
 import dev.cloudholic.ieumgeul.keyboard.KeyboardView
 import dev.cloudholic.ieumgeul.keyboard.QuickMenuOverlay
 import dev.cloudholic.ieumgeul.keyboard.TextEditingListener
-import dev.cloudholic.ieumgeul.model.AlphaSymbolLayouts
-import dev.cloudholic.ieumgeul.model.HangulLayouts
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardMode
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
-import dev.cloudholic.ieumgeul.model.PortraitEnglishVariant
-import dev.cloudholic.ieumgeul.model.PortraitNumberVariant
-import dev.cloudholic.ieumgeul.model.QwertyAlphaLayouts
-import dev.cloudholic.ieumgeul.model.QwertyHangulLayouts
-import dev.cloudholic.ieumgeul.model.ShiftState
-import dev.cloudholic.ieumgeul.model.buildMacroPanelLayout
 import dev.cloudholic.ieumgeul.settings.MacroEditorActivity
 import dev.cloudholic.ieumgeul.settings.SettingsActivity
 import dev.cloudholic.ieumgeul.settings.UsageTipsActivity
@@ -160,7 +152,6 @@ class IeumgeulImeService : InputMethodService(),
             modeState.normalizeForLandscape()
         }
 
-        keyboardView?.refreshTheme()
         syncKeyboardViewState()
     }
 
@@ -335,54 +326,12 @@ class IeumgeulImeService : InputMethodService(),
         keyboardView?.refreshTheme(appSettings.themePreset)
     }
 
-    private fun resolveActiveLayout(): KeyboardLayout {
-        val base = resolveBaseLayout()
-        return base.copy(utilityRow = appSettings.utilityRowOrder.reorder(base.utilityRow))
-    }
-
-    private fun resolveBaseLayout(): KeyboardLayout {
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        if (isLandscape) {
-            return when (modeState.activeMode) {
-                KeyboardMode.HANGUL, KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD, KeyboardMode.MACRO_PANEL ->
-                    QwertyHangulLayouts.hangul(modeState.shiftState, landscape = true)
-                KeyboardMode.ENGLISH_LOWER ->
-                    QwertyAlphaLayouts.english(modeState.shiftState, landscape = true)
-                KeyboardMode.ENGLISH_UPPER ->
-                    QwertyAlphaLayouts.english(ShiftState.CAPS_LOCK, landscape = true)
-                KeyboardMode.NUMBER, KeyboardMode.SYMBOL_1 ->
-                    QwertyAlphaLayouts.number(secondPage = modeState.numberQwertySecondPage, landscape = true)
-                KeyboardMode.SYMBOL_2 ->
-                    QwertyAlphaLayouts.number(secondPage = true, landscape = true)
-            }
-        }
-
-        return when (modeState.activeMode) {
-            KeyboardMode.HANGUL ->
-                HangulLayouts.consonantLayout(appSettings.hangulVariant, appSettings.cheonjiinVowelKey, modeState.shiftState)
-            KeyboardMode.HANGUL_VOWEL -> HangulLayouts.hangulVowelOnly5x3
-            KeyboardMode.SYMBOL_BOARD -> HangulLayouts.symbolBoard5x4
-            KeyboardMode.MACRO_PANEL -> {
-                // activeMacroPanel is always set by openMacroPanel before entering this mode.
-                val kind = modeState.activeMacroPanel ?: MacroPanelKind.HAPPY
-                buildMacroPanelLayout(kind, macroStore.slots(kind))
-            }
-            KeyboardMode.ENGLISH_LOWER -> when (appSettings.englishVariant) {
-                PortraitEnglishVariant.ABC -> AlphaSymbolLayouts.abcLower5x3
-                PortraitEnglishVariant.QWERTY -> QwertyAlphaLayouts.english(modeState.shiftState, landscape = false)
-            }
-            KeyboardMode.ENGLISH_UPPER -> when (appSettings.englishVariant) {
-                PortraitEnglishVariant.ABC -> AlphaSymbolLayouts.abcUpper5x3
-                PortraitEnglishVariant.QWERTY -> QwertyAlphaLayouts.english(ShiftState.CAPS_LOCK, landscape = false)
-            }
-            KeyboardMode.NUMBER -> when (appSettings.numberVariant) {
-                PortraitNumberVariant.NUMBER_123 -> AlphaSymbolLayouts.number5x3
-                PortraitNumberVariant.QWERTY -> QwertyAlphaLayouts.number(secondPage = modeState.numberQwertySecondPage, landscape = false)
-            }
-            KeyboardMode.SYMBOL_1 -> AlphaSymbolLayouts.symbol1_5x3
-            KeyboardMode.SYMBOL_2 -> AlphaSymbolLayouts.symbol2_5x3
-        }
-    }
+    private fun resolveActiveLayout(): KeyboardLayout = KeyboardLayoutResolver.resolve(
+        mode = modeState,
+        settings = appSettings,
+        landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+        macroSlots = { macroStore.slots(it) },
+    )
 
     private fun syncKeyboardViewState() {
         keyboardView?.let { view ->

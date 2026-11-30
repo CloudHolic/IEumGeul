@@ -159,7 +159,20 @@ internal object StrokeActionDispatcher {
                     listeners.editing.onBackspaceFlick(direction)
                 }
             }
+            // Long-press-only actions; dispatched from [dispatchLongPress].
             KeyAction.OpenSettings, KeyAction.OpenSymbolBoard, is KeyAction.OpenMacroPanel, is KeyAction.EditMacroSlot -> {}
+        }
+    }
+
+    /** Dispatches the long-press action of a key. */
+    fun dispatchLongPress(action: KeyAction, listeners: KeyboardListeners) {
+        when (action) {
+            is KeyAction.CommitText -> listeners.typing.onCommitLiteral(action.text)
+            KeyAction.OpenSettings -> listeners.panels.onOpenSettings()
+            KeyAction.OpenSymbolBoard -> listeners.panels.onOpenSymbolBoard()
+            is KeyAction.OpenMacroPanel -> listeners.panels.onOpenMacroPanel(action.kind)
+            is KeyAction.EditMacroSlot -> listeners.panels.onEditMacroSlot(action.kind, action.index)
+            else -> {}
         }
     }
 

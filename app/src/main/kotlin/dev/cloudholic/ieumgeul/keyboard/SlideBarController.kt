@@ -24,14 +24,16 @@ internal class SlideBarController(
     }
 
     fun updateHover(x: Float, y: Float, options: List<String>, palette: KeyboardPalette) {
-        val hoveredIndex = grid.findCellAt(x, y)?.let(grid.utilityCells::indexOf) ?: -1
-        hoverIndex = if (hoveredIndex in 1..options.size) hoveredIndex - 1 else -1
+        val cellIndex = grid.findCellAt(x, y)?.let(grid.utilityCells::indexOf) ?: -1
+        val index = if (cellIndex in 1..options.size) cellIndex - 1 else -1
+        if (index == hoverIndex) return
 
-        if (hoverIndex >= 0) {
+        hoverIndex = index
+        if (index >= 0) {
             previewPopup.show(
                 host,
-                grid.utilityCells[hoverIndex + 1].drawRect,
-                PopupContent.Single(options[hoverIndex]),
+                grid.utilityCells[index + 1].drawRect,
+                PopupContent.Single(options[index]),
                 palette,
             )
         } else {

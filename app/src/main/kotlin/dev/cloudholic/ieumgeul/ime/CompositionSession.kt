@@ -163,18 +163,21 @@ internal class CompositionSession(
             composingSpanObserved = false
         }
 
-        ic.beginBatchEdit()
+        val commitText = result.commitText
+        val composingText = result.composingText
+        val batched = commitText.isNotEmpty() && composingText.isNotEmpty()
+        if (batched) ic.beginBatchEdit()
 
         try {
-            if (result.commitText.isNotEmpty()) {
-                ic.commitText(result.commitText, 1)
+            if (commitText.isNotEmpty()) {
+                ic.commitText(commitText, 1)
             }
 
-            if (result.composingText.isNotEmpty()) {
-                ic.setComposingText(result.composingText, 1)
+            if (composingText.isNotEmpty()) {
+                ic.setComposingText(composingText, 1)
             }
         } finally {
-            ic.endBatchEdit()
+            if (batched) ic.endBatchEdit()
         }
 
         onComposingChanged(engine.isComposing)

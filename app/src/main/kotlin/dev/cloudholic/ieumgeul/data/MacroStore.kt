@@ -16,24 +16,15 @@ class MacroStore(context: Context) {
         private const val PREFERENCES_NAME = "macro_panels"
         private const val KEY_LABEL = "l"
         private const val KEY_BODY = "b"
+
+        // The IME and the settings activities each own an instance, so the cache is process-wide.
+        private val slotCache = mutableMapOf<MacroPanelKind, List<MacroSlot>>()
     }
 
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     /** Stored slots with defaults merged into every missing or unreadable entry. */
-    fun slots(kind: MacroPanelKind): List<MacroSlot> {
-        val defaults = MacroDefaults.forKind(kind)
-        val raw = preferences.getString(preferencesKey(kind), null) ?: return defaults
-
-        // Corrupt stored payloads must never crash the IME; they degrade to defaults.
-        val stored = try {
-            parseSlots(raw)
-        } catch (_: JSONException) {
-            null
-        } ?: return defaults
-
-        return List(defaults.size) { index -> stored.getOrNull(index) ?: defaults[index] }
-    }
+    fun slots(kind: MacroPanelKind): List<MacroSlot> = slotCache.getOrPut(kind) { load(kind) }
 
     fun update(kind: MacroPanelKind, index: Int, slot: MacroSlot) {
         require(index in 0 until MacroDefaults.SLOT_COUNT) { "Macro slot index out of range: $index" }
@@ -41,6 +32,21 @@ class MacroStore(context: Context) {
         val merged = slots(kind).toMutableList()
         merged[index] = slot
         preferences.edit { putString(preferencesKey(kind), serialize(merged)) }
+        slotCache.remove(kind)
+    }
+
+    private fun load(kind: MacroPanelKind): List<MacroSlot> {
+        val defaults = MacroDefaults.forKind(kind)
+        val raw = preferences.getString(preferencesKey(kind), null) ?: return defaults
+
+        // Corrupt stored payloads must never crash the IME; the degrade to defaults.
+        val stored = try {
+            parseSlots(raw)
+        } catch (_: JSONException) {
+            null
+        } ?: return defaults
+
+        return List(defaults.size) { index -> stored.getOrNull(index) ?: defaults[index] }
     }
 
     private fun preferencesKey(kind: MacroPanelKind): String = "macro_${kind.name.lowercase()}"

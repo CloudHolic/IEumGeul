@@ -169,14 +169,6 @@ internal class SpecialKeycapRenderer(context: Context) {
             drawCenteredText(canvas, "⇧", rect)
             labelPaint.isFakeBoldText = false
         }
-
-        labelPaint.textAlign = Paint.Align.CENTER
-        labelPaint.isFakeBoldText = active
-        labelPaint.textSize = mainTextSizePx
-        labelPaint.color = if (active) palette.accentHighlight else palette.keyText
-
-        drawCenteredText(canvas, "⇧", rect)
-        labelPaint.isFakeBoldText = false
     }
 
     private fun drawCenteredText(canvas: Canvas, text: String, rect: RectF) {
