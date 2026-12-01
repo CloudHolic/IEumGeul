@@ -1,5 +1,12 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
+}
+
+val keyStrokeProperties = Properties().apply {
+    val file = rootProject.file("keystroke.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -16,8 +23,20 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        if (!keyStrokeProperties.isEmpty) {
+            create("release") {
+                storeFile = rootProject.file(keyStrokeProperties.getProperty("storeFile"))
+                storePassword = keyStrokeProperties.getProperty("storePassword")
+                keyAlias = keyStrokeProperties.getProperty("keyAlias")
+                keyPassword = keyStrokeProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
             }

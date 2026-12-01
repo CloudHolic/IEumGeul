@@ -22,3 +22,8 @@ local.properties
 /.claude/
 /.superpowers/
 /scratch/
+
+#Signing
+/keystore.properties
+*.jks
+*.keystore
