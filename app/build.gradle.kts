@@ -5,7 +5,7 @@ plugins {
 }
 
 val keyStrokeProperties = Properties().apply {
-    val file = rootProject.file("keystroke.properties")
+    val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
