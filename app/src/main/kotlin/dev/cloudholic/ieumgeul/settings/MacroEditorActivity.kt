@@ -36,7 +36,7 @@ class MacroEditorActivity : AppCompatActivity() {
 
         binding = ActivityMacroEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.padForSystemBars()
+        binding.root.padForSystemBarsAndIme()
 
         val parsedKind = intent.getStringExtra(EXTRA_KIND)
             ?.let { name -> MacroPanelKind.entries.firstOrNull { it.name == name } }

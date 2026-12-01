@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
@@ -25,6 +26,10 @@ class MacroManagerActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMacroManagerBinding
     private lateinit var store: MacroStore
     private var currentKind: MacroPanelKind = MacroPanelKind.HAPPY
+
+    private val slotEditor = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        rebuildSlots()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,7 +80,7 @@ class MacroManagerActivity : AppCompatActivity() {
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, typed, true)
             setBackgroundResource(typed.resourceId)
             setOnClickListener {
-                startActivity(
+                slotEditor.launch(
                     MacroEditorActivity.createIntent(this@MacroManagerActivity, currentKind, index)
                 )
             }

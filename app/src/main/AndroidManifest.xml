@@ -31,7 +31,8 @@
             android:name=".settings.MacroEditorActivity"
             android:exported="false"
             android:label="@string/macro_editor_title"
-            android:theme="@style/Theme.IEumGeul" />
+            android:theme="@style/Theme.IEumGeul"
+            android:windowSoftInputMode="adjustResize"/>
 
         <activity
             android:name=".settings.UsageTipsActivity"

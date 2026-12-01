@@ -43,11 +43,13 @@ internal class SpecialKeycapRenderer(context: Context) {
     ) {
         labelPaint.textSize = textSizePx
         val gap = textSizePx * gapRatio
+        val widths = FloatArray(tokens.size)
         var totalWidth = gap * (tokens.size - 1)
 
         for (i in tokens.indices) {
             labelPaint.isFakeBoldText = i == activeIndex
-            totalWidth += labelPaint.measureText(tokens[i])
+            widths[i] = labelPaint.measureText(tokens[i])
+            totalWidth += widths[i]
         }
         labelPaint.textAlign = Paint.Align.LEFT
 
@@ -61,7 +63,7 @@ internal class SpecialKeycapRenderer(context: Context) {
             val token = tokens[i]
 
             canvas.drawText(token, x, baseline, labelPaint)
-            x += labelPaint.measureText(token) + gap
+            x += widths[i] + gap
         }
 
         labelPaint.textAlign = Paint.Align.CENTER
@@ -78,10 +80,13 @@ internal class SpecialKeycapRenderer(context: Context) {
         val gap = textSizePx * 0.10f
         labelPaint.textSize = textSizePx
 
+        val widths = FloatArray(3)
         var totalWidth = gap * 2f
+
         for (i in 0 until 3) {
             labelPaint.isFakeBoldText = i == 1
-            totalWidth += labelPaint.measureText(label, i, i + 1)
+            widths[i] = labelPaint.measureText(label, i, i + 1)
+            totalWidth += widths[i]
         }
         labelPaint.textAlign = Paint.Align.LEFT
 
@@ -92,7 +97,7 @@ internal class SpecialKeycapRenderer(context: Context) {
             labelPaint.isFakeBoldText = active
             labelPaint.color = if (active) palette.accentHighlight else palette.keyText
             canvas.drawText(label, i, i + 1, x, baseline, labelPaint)
-            x += labelPaint.measureText(label, i, i + 1) + gap
+            x += widths[i] + gap
         }
 
         labelPaint.textAlign = Paint.Align.CENTER
