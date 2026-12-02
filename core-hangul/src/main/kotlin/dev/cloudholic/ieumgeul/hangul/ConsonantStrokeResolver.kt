@@ -5,17 +5,18 @@ internal class ConsonantStrokeResolver {
 
     internal data class Snapshot(
         val lastTapJamo: Char?,
-        val lastTapAtMs: Long,
+        val lastTapAtMs: Long?,
     )
 
     private var lastTapJamo: Char? = null
-    private var lastTapAtMs = Long.MIN_VALUE
+    private var lastTapAtMs: Long? = null
 
     /** Consonant key tap; [timestampMs] drives the tense double-tap window. */
     fun tap(composer: SyllableComposer, jamo: Char, timestampMs: Long): CompositionResult {
         requireKeyConsonant(jamo)
         val commitText = StringBuilder()
-        val doubleTap = lastTapJamo == jamo && timestampMs - lastTapAtMs <= HangulEngine.DOUBLE_TAP_TIMEOUT_MS
+        val prevTapAtMs = lastTapAtMs
+        val doubleTap = lastTapJamo == jamo && prevTapAtMs != null && timestampMs - prevTapAtMs in 0..HangulEngine.DOUBLE_TAP_TIMEOUT_MS
         val currentLead = composer.lead
         val currentMedial = composer.medial
 
@@ -26,7 +27,7 @@ internal class ConsonantStrokeResolver {
             }
             currentMedial == Medial.None -> {
                 val doubled = HangulConstants.DOUBLE_OF[jamo]
-                if (doubleTap && sameKey(currentLead, jamo) && doubled != null) {
+                if (doubleTap && currentLead == jamo && doubled != null) {
                     composer.setLead(doubled)
                 } else {
                     commitText.append(currentLead)
@@ -141,7 +142,7 @@ internal class ConsonantStrokeResolver {
 
     fun clearWindow() {
         lastTapJamo = null
-        lastTapAtMs = Long.MIN_VALUE
+        lastTapAtMs = null
     }
 
     fun snapshot(): Snapshot = Snapshot(lastTapJamo, lastTapAtMs)

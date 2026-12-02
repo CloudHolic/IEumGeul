@@ -70,7 +70,7 @@ object HangulLayouts {
                 directVowel('ㅛ'),
                 directVowel('ㅜ'),
                 directVowel('ㅠ'),
-                KeySpec(label = "↺", role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase),
+                KeySpec(label = "↺", icon = R.drawable.ic_key_return_to_base, role = KeyRole.FUNCTION, action = KeyAction.ReturnToBase),
             ),
         ),
         utilityRow = defaultUtilityRow,

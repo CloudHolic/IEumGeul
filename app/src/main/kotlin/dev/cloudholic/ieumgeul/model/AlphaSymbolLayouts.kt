@@ -64,7 +64,7 @@ object AlphaSymbolLayouts {
                 triplet("♀", "`", "♂"),
                 triplet("◐", "◎", "◑"),
                 triplet("\u33C2", "\u2121", "\u33D8"),
-                triplet("“", "„", "”", down = "〃", subLabel = "〃"),
+                triplet("“", "„", "”", down = "〃", subLabel = "〃", longPressText = "〃"),
             ),
         ),
         utilityRow = defaultUtilityRow,
@@ -122,6 +122,7 @@ object AlphaSymbolLayouts {
                     roman,
                 ),
             ),
+            longPressAction = KeyAction.CommitText(opposite[1].toString()),
         )
     }
 
@@ -154,9 +155,11 @@ object AlphaSymbolLayouts {
         right: String,
         down: String? = null,
         subLabel: String? = null,
+        longPressText: String? = null,
     ): KeySpec = KeySpec(
         label = "$left $center $right",
         subLabel = subLabel,
         action = KeyAction.SymbolTriplet(left = left, center = center, right = right, down = down),
+        longPressAction = longPressText?.let(KeyAction::CommitText),
     )
 }

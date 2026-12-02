@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.PopupWindow
@@ -59,11 +61,11 @@ class KeyPreviewPopup(context: Context) {
 
         when (content) {
             is PopupContent.Single -> {
-                popupWidth = if (content.text.length >= 2) {
-                    (singleMinWidthPx * 1.35f).toInt()
-                } else {
-                    singleMinWidthPx
-                }
+                val maxSingleWidthPx = minOf(
+                    (singleMinWidthPx * 2.8f).toInt(),
+                    (anchorView.width - edgeMarginPx * 2).coerceAtLeast(singleMinWidthPx),
+                )
+                popupWidth = cardView.measureSingleWidth(content.text, singleMinWidthPx, maxSingleWidthPx)
                 popupHeight = singleHeightPx
             }
             is PopupContent.GuideGrid -> {
@@ -108,13 +110,14 @@ class KeyPreviewPopup(context: Context) {
         private val guideTextSizePx = resources.getDimension(R.dimen.preview_guide_text_size)
         private val guideCenterTextSizePx =
             resources.getDimension(R.dimen.preview_guide_center_text_size)
+        private val singleHorizontalPaddingPx = context.dp(10)
 
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
         private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = strokeWidthPx
         }
-        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
             typeface = Typeface.DEFAULT
         }
@@ -129,6 +132,14 @@ class KeyPreviewPopup(context: Context) {
             content = nextContent
             palette = nextPalette
             invalidate()
+        }
+
+        fun measureSingleWidth(text: String, minWidthPx: Int, maxWidthPx: Int): Int {
+            val display = sanitizeSingle(text)
+            textPaint.isFakeBoldText = true
+            textPaint.textSize = if (display.length >= 2) singleCompactTextSizePx else singleTextSizePx
+            val desired = (textPaint.measureText(display) + singleHorizontalPaddingPx * 2f).toInt()
+            return desired.coerceIn(minWidthPx, maxWidthPx)
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -150,11 +161,15 @@ class KeyPreviewPopup(context: Context) {
         }
 
         private fun drawSingle(canvas: Canvas, text: String, currentPalette: KeyboardPalette) {
+            val display = sanitizeSingle(text)
             textPaint.color = currentPalette.keyText
             textPaint.isFakeBoldText = true
-            textPaint.textSize = if (text.length >= 2) singleCompactTextSizePx else singleTextSizePx
+            textPaint.textSize = if (display.length >= 2) singleCompactTextSizePx else singleTextSizePx
+
+            val availWidth = (width - singleHorizontalPaddingPx * 2f).coerceAtLeast(1f)
+            val ellipsized = TextUtils.ellipsize(display, textPaint, availWidth, TextUtils.TruncateAt.END)
             val baseline = height * 0.5f - (textPaint.ascent() + textPaint.descent()) * 0.5f
-            canvas.drawText(text, width * 0.5f, baseline, textPaint)
+            canvas.drawText(ellipsized, 0, ellipsized.length, width * 0.5f, baseline, textPaint)
         }
 
         private fun drawGuideGrid(
@@ -187,5 +202,8 @@ class KeyPreviewPopup(context: Context) {
                 canvas.drawText(token, cx, baseline, textPaint)
             }
         }
+
+        private fun sanitizeSingle(text: String): String =
+            if ('\n' in text || '\r' in text) text.replace('\r', ' ').replace('\n', ' ').trim() else text
     }
 }

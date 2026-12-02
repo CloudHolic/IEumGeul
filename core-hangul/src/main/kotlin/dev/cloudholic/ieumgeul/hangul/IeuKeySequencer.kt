@@ -4,18 +4,19 @@ package dev.cloudholic.ieumgeul.hangul
 internal class IeuKeySequencer {
 
     internal data class Snapshot(
-        val tapAtMs: Long,
+        val tapAtMs: Long?,
         val streak: Int,
         val cycleActive: Boolean,
     )
 
-    private var tapAtMs = Long.MIN_VALUE
+    private var tapAtMs: Long? = null
     private var streak = 0
     private var cycleActive = false
 
     fun tap(composer: SyllableComposer, timestampMs: Long): CompositionResult {
         val commitText: String
-        if (cycleActive && timestampMs - tapAtMs <= HangulEngine.DOUBLE_TAP_TIMEOUT_MS) {
+        val prevTapAtMs = tapAtMs
+        if (cycleActive && prevTapAtMs != null && timestampMs - prevTapAtMs in 0..HangulEngine.DOUBLE_TAP_TIMEOUT_MS) {
             streak += 1
             composer.setVowel(
                 when ((streak - 1) % 3) {
@@ -40,7 +41,7 @@ internal class IeuKeySequencer {
     }
 
     fun clearWindow() {
-        tapAtMs = Long.MIN_VALUE
+        tapAtMs = null
         cycleActive = false
     }
 

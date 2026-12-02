@@ -17,7 +17,8 @@ internal class SpecialKeycapRenderer(context: Context) {
     private val keyCornerRadiusPx = context.resources.getDimension(R.dimen.key_corner_radius)
     private val mainTextSizePx = context.resources.getDimension(R.dimen.key_main_text_size)
     private val utilityTextSizePx = context.resources.getDimension(R.dimen.key_utility_text_size)
-    private val shiftStrokeWidthPx = context.resources.getDimension(R.dimen.shift_active_stroke_width)
+    private val shiftStrokeWidthPx =
+        context.resources.getDimension(R.dimen.shift_active_stroke_width)
     private val shiftLockDotRadiusPx = context.resources.getDimension(R.dimen.shift_lock_dot_radius)
     private val iconSizePx = context.resources.getDimension(R.dimen.key_icon_size)
 
@@ -153,51 +154,42 @@ internal class SpecialKeycapRenderer(context: Context) {
 
         val color = if (active) palette.accentHighlight else palette.keyText
         if (icon != null) {
-            icon.mutate().setTint(color)
-
-            val left = rect.centerX() - iconSizePx * 0.5f
-            val top = rect.centerY() - iconSizePx * 0.5f
-
-            icon.setBounds(
-                left.toInt(),
-                top.toInt(),
-                (left + iconSizePx).toInt(),
-                (top + iconSizePx).toInt(),
+            drawTintedIcon(
+                canvas = canvas,
+                icon = icon,
+                left = rect.centerX() - iconSizePx * 0.5f,
+                top = rect.centerY() - iconSizePx * 0.5f,
+                sizePx = iconSizePx,
+                color = color,
             )
-            icon.draw(canvas)
         } else {
             labelPaint.textAlign = Paint.Align.CENTER
             labelPaint.isFakeBoldText = active
             labelPaint.textSize = mainTextSizePx
             labelPaint.color = color
 
-            drawCenteredText(canvas, "⇧", rect)
+            val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+            canvas.drawText("⇧", rect.centerX(), baseline, labelPaint)
             labelPaint.isFakeBoldText = false
         }
     }
+}
 
-    private fun drawCenteredText(canvas: Canvas, text: String, rect: RectF) {
-        val newlineIndex = text.indexOf('\n')
-        val cx = rect.centerX()
-
-        if (newlineIndex < 0) {
-            val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
-            canvas.drawText(text, cx, baseline, labelPaint)
-        } else {
-            val lineHeight = labelPaint.descent() - labelPaint.ascent()
-            val firstCenterY = rect.centerY() - lineHeight * 0.52f
-            val secondCenterY = rect.centerY() + lineHeight * 0.52f
-            val offset = (labelPaint.ascent() + labelPaint.descent()) * 0.5f
-
-            canvas.drawText(text, 0, newlineIndex, cx, firstCenterY - offset, labelPaint)
-            canvas.drawText(
-                text,
-                newlineIndex + 1,
-                text.length,
-                cx,
-                secondCenterY - offset,
-                labelPaint,
-            )
-        }
-    }
+/** Draws a pre-mutated [icon] tinted with [color] in a [sizePx] square at ([left], [top]). */
+internal fun drawTintedIcon(
+    canvas: Canvas,
+    icon: Drawable,
+    left: Float,
+    top: Float,
+    sizePx: Float,
+    color: Int,
+) {
+    icon.setTint(color)
+    icon.setBounds(
+        left.toInt(),
+        top.toInt(),
+        (left + sizePx).toInt(),
+        (top + sizePx).toInt(),
+    )
+    icon.draw(canvas)
 }

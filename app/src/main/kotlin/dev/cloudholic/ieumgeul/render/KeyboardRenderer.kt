@@ -55,6 +55,7 @@ internal class KeyboardRenderer(context: Context) {
         targetHighlightCell: KeyCell?,
         slideBarOptions: List<String>? = null,
         slideBarHoverIndex: Int = -1,
+        enterActionLabel: String? = null,
     ) {
         canvas.drawColor(palette.keyboardBackground)
 
@@ -78,6 +79,7 @@ internal class KeyboardRenderer(context: Context) {
                 targetHighlightCell = targetHighlightCell,
                 slideBarOption = slideBarOptions?.getOrNull(slideIndex),
                 slideBarHovered = slideIndex >= 0 && slideIndex == slideBarHoverIndex,
+                enterActionLabel = enterActionLabel,
             )
         }
     }
@@ -92,6 +94,7 @@ internal class KeyboardRenderer(context: Context) {
         targetHighlightCell: KeyCell?,
         slideBarOption: String? = null,
         slideBarHovered: Boolean = false,
+        enterActionLabel: String? = null,
     ) {
         val spec = cell.spec
         val isAccentEnter = composingActive && spec.action == KeyAction.Enter
@@ -102,6 +105,7 @@ internal class KeyboardRenderer(context: Context) {
             canvas.drawRoundRect(cell.drawRect, keyCornerRadiusPx, keyCornerRadiusPx, bgPaint)
 
             labelPaint.color = palette.keyText
+            labelPaint.isFakeBoldText = false
             labelPaint.textSize = utilityTextSizePx
             drawCenteredText(canvas, slideBarOption, cell.drawRect)
 
@@ -185,15 +189,28 @@ internal class KeyboardRenderer(context: Context) {
             else -> {}
         }
 
-        val icon = if (isAccentEnter) null else spec.icon?.let(::iconFor)
+        val customEnterLabel = if (!isAccentEnter && spec.action == KeyAction.Enter) enterActionLabel else null
+        val icon = if (isAccentEnter || customEnterLabel != null) null else spec.icon?.let(::iconFor)
         if (icon != null) {
-            drawIcon(canvas, icon, cell.drawRect, palette.keyText)
+            drawTintedIcon(
+                canvas = canvas,
+                icon = icon,
+                left = cell.drawRect.centerX() - iconSizePx * 0.5f,
+                top = cell.drawRect.centerY() - iconSizePx * 0.5f,
+                sizePx = iconSizePx,
+                color = palette.keyText,
+            )
         } else {
-            val displayLabel = if (isAccentEnter) nextSyllableLabel else spec.label
+            val displayLabel = when {
+                isAccentEnter -> nextSyllableLabel
+                customEnterLabel != null -> customEnterLabel
+                else -> spec.label
+            }
             labelPaint.color = if (isAccentEnter) palette.accentKeyText else palette.keyText
-            labelPaint.isFakeBoldText = isAccentEnter
+            labelPaint.isFakeBoldText = isAccentEnter || customEnterLabel != null
             labelPaint.textSize = when {
                 isAccentEnter -> compactTextSizePx
+                customEnterLabel != null -> utilityTextSizePx
                 cell.isUtilityRow || spec.label.length >= 3 -> utilityTextSizePx
                 else -> mainTextSizePx
             }
@@ -208,39 +225,20 @@ internal class KeyboardRenderer(context: Context) {
 
     private fun iconFor(iconRes: Int): Drawable = iconCache.getOrPut(iconRes) {
         requireNotNull(AppCompatResources.getDrawable(iconContext, iconRes)) { "Missing key icon drawable" }
-    }
-
-    private fun drawIcon(canvas: Canvas, icon: Drawable, rect: RectF, color: Int) {
-        icon.mutate().setTint(color)
-
-        val left = rect.centerX() - iconSizePx * 0.5f
-        val top = rect.centerY() - iconSizePx * 0.5f
-
-        icon.setBounds(
-            left.toInt(),
-            top.toInt(),
-            (left + iconSizePx).toInt(),
-            (top + iconSizePx).toInt(),
-        )
-        icon.draw(canvas)
+            .mutate()
     }
 
     private fun drawSubIcon(canvas: Canvas, iconRes: Int?, rect: RectF, palette: KeyboardPalette) {
         if (iconRes == null) return
 
-        val icon = iconFor(iconRes)
-        icon.mutate().setTint(palette.keySubText)
-
-        val left = rect.right - keyInsetPx * 2f - subIconSizePx
-        val top = rect.bottom - keyInsetPx * 1.5f - subIconSizePx
-
-        icon.setBounds(
-            left.toInt(),
-            top.toInt(),
-            (left + subIconSizePx).toInt(),
-            (top + subIconSizePx).toInt(),
+        drawTintedIcon(
+            canvas = canvas,
+            icon = iconFor(iconRes),
+            left = rect.right - keyInsetPx * 2f - subIconSizePx,
+            top = rect.bottom - keyInsetPx * 1.5f - subIconSizePx,
+            sizePx = subIconSizePx,
+            color = palette.keySubText,
         )
-        icon.draw(canvas)
     }
 
     private fun drawTopRightLabel(
@@ -279,26 +277,44 @@ internal class KeyboardRenderer(context: Context) {
 
     private fun drawCenteredText(canvas: Canvas, text: String, rect: RectF) {
         val newlineIndex = text.indexOf('\n')
-        val cx = rect.centerX()
-
-        if (newlineIndex < 0) {
-            val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
-            canvas.drawText(text, cx, baseline, labelPaint)
+        val maxWidth = (rect.width() - keyInsetPx * 2f).coerceAtLeast(1f)
+        val measuredWidth = if (newlineIndex < 0) {
+            labelPaint.measureText(text)
         } else {
-            val lineHeight = labelPaint.descent() - labelPaint.ascent()
-            val firstCenterY = rect.centerY() - lineHeight * 0.52f
-            val secondCenterY = rect.centerY() + lineHeight * 0.52f
-            val offset = (labelPaint.ascent() + labelPaint.descent()) * 0.5f
-
-            canvas.drawText(text, 0, newlineIndex, cx, firstCenterY - offset, labelPaint)
-            canvas.drawText(
-                text,
-                newlineIndex + 1,
-                text.length,
-                cx,
-                secondCenterY - offset,
-                labelPaint,
+            maxOf(
+                labelPaint.measureText(text, 0, newlineIndex),
+                labelPaint.measureText(text, newlineIndex + 1, text.length),
             )
+        }
+        if (measuredWidth > maxWidth) {
+            labelPaint.textSize = (labelPaint.textSize * (maxWidth / measuredWidth)).coerceAtLeast(subTextSizePx)
+        }
+
+        val cx = rect.centerX()
+        val saved = canvas.save()
+        canvas.clipRect(rect)
+        try {
+            if (newlineIndex < 0) {
+                val baseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+                canvas.drawText(text, cx, baseline, labelPaint)
+            } else {
+                val lineHeight = labelPaint.descent() - labelPaint.ascent()
+                val firstCenterY = rect.centerY() - lineHeight * 0.52f
+                val secondCenterY = rect.centerY() + lineHeight * 0.52f
+                val offset = (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+
+                canvas.drawText(text, 0, newlineIndex, cx, firstCenterY - offset, labelPaint)
+                canvas.drawText(
+                    text,
+                    newlineIndex + 1,
+                    text.length,
+                    cx,
+                    secondCenterY - offset,
+                    labelPaint,
+                )
+            }
+        } finally {
+            canvas.restoreToCount(saved)
         }
     }
 }

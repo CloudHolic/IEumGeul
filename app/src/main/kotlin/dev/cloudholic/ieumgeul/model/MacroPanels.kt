@@ -1,6 +1,5 @@
 package dev.cloudholic.ieumgeul.model
 
-import androidx.core.view.children
 import dev.cloudholic.ieumgeul.R
 
 /** Kind of a macro panel plus its fixed ↺ cell (1-based row/column). */

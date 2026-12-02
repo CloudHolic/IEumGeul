@@ -2,7 +2,6 @@ package dev.cloudholic.ieumgeul.render
 
 import android.content.Context
 import android.content.res.Configuration
-import android.media.VolumeShaper
 import dev.cloudholic.ieumgeul.model.ThemePreset
 
 /** Resolved ARGB colors for rendering the keyboard surface and keycaps. */
