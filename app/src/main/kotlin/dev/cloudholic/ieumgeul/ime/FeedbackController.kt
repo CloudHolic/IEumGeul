@@ -2,7 +2,6 @@ package dev.cloudholic.ieumgeul.ime
 
 import android.content.Context
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
@@ -11,7 +10,7 @@ import dev.cloudholic.ieumgeul.model.FeedbackSettings
 import dev.cloudholic.ieumgeul.model.KeySoundTheme
 import dev.cloudholic.ieumgeul.model.KeyVibrationLevel
 
-/** Haptic and sound feedback for key presses and flicks. */
+/** Haptic and system sound-effect feedback for key presses and flicks. */
 class FeedbackController(context: Context) : KeyFeedbackListener {
 
     companion object {
@@ -22,16 +21,12 @@ class FeedbackController(context: Context) : KeyFeedbackListener {
 
     private val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator
     private val audioManager = context.getSystemService(AudioManager::class.java)
-    private var toneGenerator: ToneGenerator? = null
-    private var toneVolumePercent = -1
     private var ringerModeAllowsSound = false
     private var ringerModeCheckedAtMs = -RINGER_MODE_REFRESH_MS
 
-    private data class ToneSpec(val toneType: Int, val durationMs: Int)
-
     override fun onKeyTouchStart() {
-        if (settings.vibrationLevel != KeyVibrationLevel.NONE) {
-            vibrator?.vibrate(
+        if (settings.vibrationLevel != KeyVibrationLevel.NONE && vibrator?.hasVibrator() == true) {
+            vibrator.vibrate(
                 VibrationEffect.createOneShot(
                     settings.vibrationLevel.durationMs,
                     VibrationEffect.DEFAULT_AMPLITUDE,
@@ -40,50 +35,38 @@ class FeedbackController(context: Context) : KeyFeedbackListener {
         }
 
         if (settings.keyPressSound) {
-            playTone(pressTone())
+            playEffect(pressEffect())
         }
     }
 
     override fun onFlickEngaged() {
         if (settings.keyFlickSound) {
-            playTone(flickTone())
+            playEffect(flickEffect())
         }
     }
 
-    fun release() {
-        toneGenerator?.release()
-        toneGenerator = null
+    private fun pressEffect(): Int = when (settings.soundTheme) {
+        KeySoundTheme.THEME_1 -> AudioManager.FX_KEYPRESS_STANDARD
+        KeySoundTheme.THEME_2 -> AudioManager.FX_KEY_CLICK
+        KeySoundTheme.THEME_3 -> AudioManager.FX_KEYPRESS_RETURN
     }
 
-    private fun pressTone(): ToneSpec = when (settings.soundTheme) {
-        KeySoundTheme.THEME_1 -> ToneSpec(ToneGenerator.TONE_PROP_BEEP, 50)
-        KeySoundTheme.THEME_2 -> ToneSpec(ToneGenerator.TONE_PROP_ACK, 110)
-        KeySoundTheme.THEME_3 -> ToneSpec(ToneGenerator.TONE_CDMA_KEYPAD_VOLUME_KEY_LITE, 130)
+    private fun flickEffect(): Int = when (settings.soundTheme) {
+        KeySoundTheme.THEME_1 -> AudioManager.FX_KEYPRESS_SPACEBAR
+        KeySoundTheme.THEME_2 -> AudioManager.FX_KEYPRESS_STANDARD
+        KeySoundTheme.THEME_3 -> AudioManager.FX_KEYPRESS_DELETE
     }
 
-    private fun flickTone(): ToneSpec = when (settings.soundTheme) {
-        KeySoundTheme.THEME_1 -> ToneSpec(ToneGenerator.TONE_CDMA_PIP, 110)
-        KeySoundTheme.THEME_2 -> ToneSpec(ToneGenerator.TONE_PROP_BEEP2, 280)
-        KeySoundTheme.THEME_3 -> ToneSpec(ToneGenerator.TONE_SUP_CONFIRM, 250)
-    }
-
-    private fun playTone(spec: ToneSpec) {
+    private fun playEffect(effectType: Int) {
         if (!soundAllowedByRingerMode()) return
 
-        val volume = settings.soundVolumePercent.coerceIn(ToneGenerator.MIN_VOLUME, ToneGenerator.MAX_VOLUME)
-        if (toneGenerator == null || toneVolumePercent != volume) {
-            toneGenerator?.release()
-            toneGenerator = try {
-                ToneGenerator(AudioManager.STREAM_MUSIC, volume)
-            } catch (e: RuntimeException) {
-                // Construction fails when audio resources are exhausted; run without sound.
-                null
-            }
+        val percent = settings.soundVolumePercent.coerceIn(0, 100)
+        if (percent == 0) return
 
-            toneVolumePercent = volume
-        }
-
-        toneGenerator?.startTone(spec.toneType, spec.durationMs)
+        // Map UI percentage onto a perceptual gain curve; 5% stays audible and 50% sits near -11dB.
+        val normalized = percent / 100f
+        val volume = 0.05f + 0.95f * normalized * normalized
+        audioManager?.playSoundEffect(effectType, volume)
     }
 
     private fun soundAllowedByRingerMode(): Boolean {

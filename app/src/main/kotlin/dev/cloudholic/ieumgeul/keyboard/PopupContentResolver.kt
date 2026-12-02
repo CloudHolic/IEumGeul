@@ -12,6 +12,7 @@ internal object PopupContentResolver {
 
     fun resolvePress(
         action: KeyAction,
+        label: String,
         previewMode: PreviewMode,
         diagonalFlickEnabled: Boolean,
         qwertyFlickEnabled: Boolean,
@@ -73,7 +74,7 @@ internal object PopupContentResolver {
                 singleOrNull(preview.onPreviewVowelElement(action.element))
             is KeyAction.DirectVowel ->
                 singleOrNull(preview.onPreviewDirectVowel(action.jamo))
-            is KeyAction.CommitText -> singleOrNull(action.text)
+            is KeyAction.CommitText -> singleOrNull(label.ifEmpty { action.text })
             is KeyAction.NineWayFlick -> if (showGuide) {
                 PopupContent.GuideGrid(Array(9) { action.cells[it] })
             } else {

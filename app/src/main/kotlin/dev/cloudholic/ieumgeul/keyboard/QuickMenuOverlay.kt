@@ -1,6 +1,7 @@
 package dev.cloudholic.ieumgeul.keyboard
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -9,12 +10,13 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
-import com.google.android.material.R as MaterialR
-import com.google.android.material.color.MaterialColors
 import dev.cloudholic.ieumgeul.R
+import dev.cloudholic.ieumgeul.render.KeyboardPalette
+import dev.cloudholic.ieumgeul.render.KeyboardTheme
 import dev.cloudholic.ieumgeul.render.dp
 
 /** Quick action panel shown above the keyboard. */
@@ -29,12 +31,15 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
     var onOpenSettings: (() -> Unit)? = null
     var onCloseKeyboard: (() -> Unit)? = null
 
+    private val panelBackground = GradientDrawable().apply {
+        cornerRadius = context.dp(PANEL_CORNER_DP).toFloat()
+    }
+    private val icons = mutableListOf<ImageView>()
+    private val labels = mutableListOf<TextView>()
+
     private val panel = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply {
-            setColor(MaterialColors.getColor(context, MaterialR.attr.colorSurfaceContainer, 0xFFF5F5F5.toInt()))
-            cornerRadius = context.dp(PANEL_CORNER_DP).toFloat()
-        }
+        background = panelBackground
         setPadding(0, context.dp(6), 0, context.dp(6))
         elevation = context.dp(6).toFloat()
     }
@@ -61,12 +66,34 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
             hide()
         })
 
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = OVER_SCROLL_IF_CONTENT_SCROLLS
+            addView(panel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        }
+
         addView(
-            panel,
-            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            scroll,
+            LayoutParams(
+                LayoutParams.WRAP_CONTENT,
+                LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+            ).apply {
                 topMargin = context.dp(12)
+                bottomMargin = context.dp(12)
             },
         )
+
+        applyPalette(KeyboardTheme.resolve(context))
+    }
+
+    fun applyPalette(palette: KeyboardPalette) {
+        panelBackground.setColor(palette.charKeyBackground)
+        panelBackground.setStroke(context.dp(1), palette.functionKeyPressedBackground)
+
+        val iconTint = ColorStateList.valueOf(palette.keySubText)
+        icons.forEach { it.imageTintList = iconTint }
+        labels.forEach { it.setTextColor(palette.keyText) }
     }
 
     fun show() {
@@ -107,25 +134,22 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
             setBackgroundResource(typed.resourceId)
             setOnClickListener { onClick() }
 
+            val iconView = ImageView(context).apply {
+                setImageResource(iconRes)
+            }
+            icons.add(iconView)
             addView(
-                ImageView(context).apply {
-                    setImageResource(iconRes)
-                    imageTintList = android.content.res.ColorStateList.valueOf(
-                        MaterialColors.getColor(this, MaterialR.attr.colorSurfaceVariant, 0xFF000000.toInt()),
-                    )
-                },
+                iconView,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT),
             )
 
+            val labelView = TextView(context).apply {
+                setText(labelRes)
+                textSize = 15f
+                setPadding(context.dp(14), 0, 0, 0)
+            }
             addView(
-                TextView(context).apply {
-                    setText(labelRes)
-                    textSize = 15f
-                    setTextColor(
-                        MaterialColors.getColor(this, MaterialR.attr.colorOnSurface, 0xFF000000.toInt()),
-                    )
-                    setPadding(context.dp(14), 0, 0, 0)
-                },
+                labelView,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT),
             )
         }

@@ -53,7 +53,11 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
             }
         }
 
-    var diagonalFlickEnabled: Boolean = false
+    var diagonalFlickEnabled: Boolean
+        get() = tracker.diagonalFlickEnabled
+        set(value) {
+            tracker.diagonalFlickEnabled = value
+        }
 
     var qwertyFlickEnabled: Boolean
         get() = tracker.qwertyFlickEnabled
@@ -68,6 +72,19 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
                 invalidate()
             }
         }
+
+    var enterActionLabel: String? = null
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    var onPaletteChanged: ((KeyboardPalette) -> Unit)? = null
+
+    val currentPalette: KeyboardPalette
+        get() = palette
 
     private var themePreset: ThemePreset = ThemePreset.SYSTEM_DYNAMIC
     private var palette: KeyboardPalette = KeyboardTheme.resolve(context, themePreset)
@@ -84,6 +101,7 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
         visuals = this,
         slideBarOptions = { activeMode.slideBarOptions },
         palette = { palette },
+        showSlideBarPreview = { previewMode != PreviewMode.NONE },
         initialFlickThresholdPx = FlickSensitivity.NORMAL.thresholdDp * resources.displayMetrics.density,
     )
 
@@ -124,6 +142,8 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
     fun refreshTheme(preset: ThemePreset = themePreset) {
         themePreset = preset
         palette = KeyboardTheme.resolve(context, preset)
+        onPaletteChanged?.invoke(palette)
+
         refreshPopup()
         invalidate()
     }
@@ -143,13 +163,26 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
     }
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
-        val bottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+        val bars = insets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout())
+        var changed = false
+
         if (bottomInsetPx != bottom) {
             bottomInsetPx = bottom
-            requestLayout()
+            changed = true
         }
 
-        post { requestLayout() }
+        if (grid.leftInsetPx != bars.left || grid.rightInsetPx != bars.right) {
+            grid.leftInsetPx = bars.left
+            grid.rightInsetPx = bars.right
+            grid.rebuild(layout, width)
+            changed = true
+        }
+
+        if (changed) {
+            requestLayout()
+            post { requestLayout() }
+            invalidate()
+        }
 
         return insets
     }
@@ -176,6 +209,7 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
             targetHighlightCell = tracker.targetHighlightCell,
             slideBarOptions = if (slideBar.isActive) activeMode.slideBarOptions else null,
             slideBarHoverIndex = slideBar.hoverIndex,
+            enterActionLabel = enterActionLabel,
         )
     }
 
@@ -196,6 +230,7 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
         val content: PopupContent? = if (direction == null) {
             PopupContentResolver.resolvePress(
                 action = origin.spec.action,
+                label = origin.spec.label,
                 previewMode = previewMode,
                 diagonalFlickEnabled = diagonalFlickEnabled,
                 qwertyFlickEnabled = qwertyFlickEnabled,

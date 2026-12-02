@@ -2,6 +2,11 @@
     <string name="app_name">이음글</string>
     <string name="subtype_label_generic">%s</string>
     <string name="key_next_syllable">다음글\n입력 ↵</string>
+    <string name="key_enter_go">이동</string>
+    <string name="key_enter_search">검색</string>
+    <string name="key_enter_send">전송</string>
+    <string name="key_enter_next">다음</string>
+    <string name="key_enter_done">완료</string>
     <string name="macro_editor_title">상용구 편집</string>
     <string name="macro_editor_label_hint">버튼 라벨</string>
     <string name="macro_editor_body_hint">출력 문자열</string>

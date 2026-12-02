@@ -25,6 +25,7 @@ internal fun buildQwertyUtilityRow(
         subIcon = R.drawable.ic_key_voice,
         role = KeyRole.FUNCTION,
         weight = 1.3f,
+        longPressAction = KeyAction.SwitchVoiceInput,
         action = KeyAction.QwertyModeSwitch(secondTarget),
     ),
     KeySpec(
@@ -41,14 +42,14 @@ internal fun buildQwertyUtilityRow(
         action = KeyAction.Space,
     ),
     KeySpec(
-        label = "↵",
-        icon = R.drawable.ic_key_enter,
+        label = ",",
         role = KeyRole.FUNCTION,
         weight = 1f,
         action = KeyAction.CommitText(","),
     ),
     KeySpec(
         label = "↵",
+        icon = R.drawable.ic_key_enter,
         role = KeyRole.FUNCTION,
         weight = 2f,
         action = KeyAction.Enter,

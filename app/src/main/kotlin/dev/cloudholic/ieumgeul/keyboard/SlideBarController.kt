@@ -23,13 +23,20 @@ internal class SlideBarController(
         hoverIndex = -1
     }
 
-    fun updateHover(x: Float, y: Float, options: List<String>, palette: KeyboardPalette) {
+    /** Returns true when the hovered option index changed and the host must redraw. */
+    fun updateHover(
+        x: Float,
+        y: Float,
+        options: List<String>,
+        palette: KeyboardPalette,
+        showPreview: Boolean,
+    ): Boolean {
         val cellIndex = grid.findCellAt(x, y)?.let(grid.utilityCells::indexOf) ?: -1
         val index = if (cellIndex in 1..options.size) cellIndex - 1 else -1
-        if (index == hoverIndex) return
+        if (index == hoverIndex) return false
 
         hoverIndex = index
-        if (index >= 0) {
+        if (index >= 0 && showPreview) {
             previewPopup.show(
                 host,
                 grid.utilityCells[index + 1].drawRect,
@@ -39,6 +46,8 @@ internal class SlideBarController(
         } else {
             previewPopup.dismiss()
         }
+
+        return true
     }
 
     fun reset() {

@@ -160,7 +160,12 @@ internal object StrokeActionDispatcher {
                 }
             }
             // Long-press-only actions; dispatched from [dispatchLongPress].
-            KeyAction.OpenSettings, KeyAction.OpenSymbolBoard, is KeyAction.OpenMacroPanel, is KeyAction.EditMacroSlot -> {}
+            KeyAction.OpenSettings,
+            KeyAction.SwitchVoiceInput,
+            KeyAction.OpenSymbolBoard,
+            is KeyAction.OpenMacroPanel,
+            is KeyAction.EditMacroSlot
+                -> {}
         }
     }
 
@@ -169,6 +174,7 @@ internal object StrokeActionDispatcher {
         when (action) {
             is KeyAction.CommitText -> listeners.typing.onCommitLiteral(action.text)
             KeyAction.OpenSettings -> listeners.panels.onOpenSettings()
+            KeyAction.SwitchVoiceInput -> listeners.panels.onSwitchVoiceInput()
             KeyAction.OpenSymbolBoard -> listeners.panels.onOpenSymbolBoard()
             is KeyAction.OpenMacroPanel -> listeners.panels.onOpenMacroPanel(action.kind)
             is KeyAction.EditMacroSlot -> listeners.panels.onEditMacroSlot(action.kind, action.index)

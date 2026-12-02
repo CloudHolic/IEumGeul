@@ -17,6 +17,7 @@ internal class KeyStrokeTracker(
     private val visuals: Visuals,
     private val slideBarOptions: () -> List<String>,
     private val palette: () -> KeyboardPalette,
+    private val showSlideBarPreview: () -> Boolean,
     initialFlickThresholdPx: Float,
 ) {
 
@@ -33,6 +34,8 @@ internal class KeyStrokeTracker(
     }
 
     var listeners: KeyboardListeners? = null
+
+    var diagonalFlickEnabled = false
 
     var qwertyFlickEnabled = true
 
@@ -218,6 +221,7 @@ internal class KeyStrokeTracker(
             leftStartKey = true
         }
 
+        var enteredSlideBar = false
         if (lockedDirection == null) {
             val dx = x - downX
             val dy = y - downY
@@ -233,21 +237,30 @@ internal class KeyStrokeTracker(
                 else -> TouchGestureClassifier.classifyFourWay(dx, dy, flickThresholdPx)
             }
 
-            if (lockedDirection == GestureDirection.RIGHT && origin.spec.action == KeyAction.Menu) {
+            val locked = lockedDirection
+            if (locked == GestureDirection.RIGHT && origin.spec.action == KeyAction.Menu) {
                 slideBar.enter()
+                enteredSlideBar = true
             }
 
-            if (lockedDirection != null) {
+            if (locked != null) {
                 handler.removeCallbacks(backspaceRepeatRunnable)
                 handler.removeCallbacks(spaceRepeatRunnable)
                 handler.removeCallbacks(longPressRunnable)
-                listeners?.feedback?.onFlickEngaged()
+
+                val canceledDiagonal = origin.spec.action is KeyAction.Consonant && locked.isDiagonal && !diagonalFlickEnabled
+                if (!canceledDiagonal) {
+                    listeners?.feedback?.onFlickEngaged()
+                }
             }
         }
 
         if (slideBar.isActive) {
-            slideBar.updateHover(x, y, slideBarOptions(), palette())
-            visuals.onStrokeInvalidated()
+            val hoverChanged = slideBar.updateHover(x, y, slideBarOptions(), palette(), showSlideBarPreview())
+            if (enteredSlideBar || hoverChanged) {
+                visuals.onStrokeInvalidated()
+            }
+
             return
         }
 

@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
+import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.data.AppSettings
 import dev.cloudholic.ieumgeul.data.MacroStore
 import dev.cloudholic.ieumgeul.data.SettingsRepository
@@ -24,6 +25,7 @@ import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardMode
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
 import dev.cloudholic.ieumgeul.settings.MacroEditorActivity
+import dev.cloudholic.ieumgeul.settings.MacroManagerActivity
 import dev.cloudholic.ieumgeul.settings.SettingsActivity
 import dev.cloudholic.ieumgeul.settings.UsageTipsActivity
 
@@ -47,6 +49,7 @@ class IeumgeulImeService : InputMethodService(),
     )
 
     private var appSettings = AppSettings()
+    private var enterActionLabel: String? = null
 
     private var keyboardView: KeyboardView? = null
     private var quickMenuOverlay: QuickMenuOverlay? = null
@@ -76,21 +79,12 @@ class IeumgeulImeService : InputMethodService(),
             syncKeyboardViewState()
         }
         val overlay = QuickMenuOverlay(this).also { quickMenu ->
-            quickMenu.onOpenTips = {
-                startActivity(
-                    Intent(this, UsageTipsActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
+            quickMenu.applyPalette(keyboard.currentPalette)
+            keyboard.onPaletteChanged = { quickMenu.applyPalette(it) }
 
-            quickMenu.onEditPhrases = {
-                if (modeState.activeMode == KeyboardMode.HANGUL) {
-                    modeState.openMacroPanel(MacroPanelKind.USER)
-                }
-            }
-
+            quickMenu.onOpenTips = { startAppActivity(Intent(this, UsageTipsActivity::class.java)) }
+            quickMenu.onEditPhrases = { startAppActivity(Intent(this, MacroManagerActivity::class.java) )}
             quickMenu.onOpenSettings = { onOpenSettings() }
-
             quickMenu.onCloseKeyboard = { requestHideSelf(0) }
         }
 
@@ -112,6 +106,10 @@ class IeumgeulImeService : InputMethodService(),
 
         compositionSession.resetForInputStart()
         modeState.normalizeForInputStart()
+        if (!restarting && editorInfo != null) {
+            modeState.applyEditorInputType(editorInfo.inputType)
+        }
+        enterActionLabel = resolveEnterActionLabel(editorInfo)
 
         applyKeyboardSettings()
         syncKeyboardViewState()
@@ -153,11 +151,6 @@ class IeumgeulImeService : InputMethodService(),
         }
 
         syncKeyboardViewState()
-    }
-
-    override fun onDestroy() {
-        feedbackController.release()
-        super.onDestroy()
     }
 
     override fun onConsonantTap(jamo: Char, timestampMs: Long) =
@@ -238,7 +231,10 @@ class IeumgeulImeService : InputMethodService(),
 
     override fun onEnterFlick(direction: GestureDirection) {
         when (direction) {
-            GestureDirection.DOWN -> sendKeyChar('\n')
+            GestureDirection.DOWN -> {
+                compositionSession.finishComposing()
+                sendKeyChar('\n')
+            }
             GestureDirection.UP -> onCommitLiteral(" ")
             GestureDirection.LEFT -> onBackspaceTap()
             GestureDirection.RIGHT -> compositionSession.finishComposing()
@@ -250,9 +246,18 @@ class IeumgeulImeService : InputMethodService(),
         val ic = currentInputConnection ?: return
 
         when (direction) {
-            GestureDirection.LEFT -> InputConnectionHelper.deleteWordBeforeCursor(ic)
-            GestureDirection.UP -> InputConnectionHelper.deleteLineBeforeCursor(ic)
-            GestureDirection.RIGHT -> sendDownUpKeyEvents(KeyEvent.KEYCODE_FORWARD_DEL)
+            GestureDirection.LEFT -> {
+                compositionSession.finishComposing()
+                InputConnectionHelper.deleteWordBeforeCursor(ic)
+            }
+            GestureDirection.UP -> {
+                compositionSession.finishComposing()
+                InputConnectionHelper.deleteLineBeforeCursor(ic)
+            }
+            GestureDirection.RIGHT -> {
+                compositionSession.finishComposing()
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_FORWARD_DEL)
+            }
             else -> {}
         }
     }
@@ -267,20 +272,17 @@ class IeumgeulImeService : InputMethodService(),
     }
 
     override fun onOpenSettings() {
-        startActivity(
-            Intent(this, SettingsActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
+        startAppActivity(Intent(this, SettingsActivity::class.java))
+    }
+
+    override fun onSwitchVoiceInput() {
+        VoiceImeSwitcher.switch(this)
     }
 
     override fun onMenuFlick(direction: GestureDirection) {
         when (direction) {
             GestureDirection.UP -> VoiceImeSwitcher.switch(this)
-            GestureDirection.LEFT ->
-                startActivity(
-                    Intent(this, UsageTipsActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
+            GestureDirection.LEFT -> startAppActivity(Intent(this, UsageTipsActivity::class.java))
             else -> {}
         }
     }
@@ -294,10 +296,7 @@ class IeumgeulImeService : InputMethodService(),
     }
 
     override fun onEditMacroSlot(kind: MacroPanelKind, index: Int) {
-        startActivity(
-            MacroEditorActivity.createIntent(this, kind, index)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
+        startAppActivity(MacroEditorActivity.createIntent(this, kind, index))
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -308,6 +307,10 @@ class IeumgeulImeService : InputMethodService(),
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun startAppActivity(intent: Intent) {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun applySessionSettings() {
@@ -333,12 +336,27 @@ class IeumgeulImeService : InputMethodService(),
         macroSlots = { macroStore.slots(it) },
     )
 
+    private fun resolveEnterActionLabel(editorInfo: EditorInfo?): String? {
+        if (editorInfo == null) return null
+        if (editorInfo.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return null
+
+        return when (editorInfo.imeOptions and EditorInfo.IME_MASK_ACTION) {
+            EditorInfo.IME_ACTION_GO -> getString(R.string.key_enter_go)
+            EditorInfo.IME_ACTION_SEARCH -> getString(R.string.key_enter_search)
+            EditorInfo.IME_ACTION_SEND -> getString(R.string.key_enter_send)
+            EditorInfo.IME_ACTION_NEXT -> getString(R.string.key_enter_next)
+            EditorInfo.IME_ACTION_DONE -> getString(R.string.key_enter_done)
+            else -> null
+        }
+    }
+
     private fun syncKeyboardViewState() {
         keyboardView?.let { view ->
             view.previewMode = appSettings.previewMode
             view.diagonalFlickEnabled = compositionSession.diagonalFlickEnabled
             view.qwertyFlickEnabled = appSettings.qwertyFlickEnabled
             view.activeMode = modeState.activeMode
+            view.enterActionLabel = enterActionLabel
             view.layout = resolveActiveLayout()
             view.setComposingActive(compositionSession.isComposing)
         }

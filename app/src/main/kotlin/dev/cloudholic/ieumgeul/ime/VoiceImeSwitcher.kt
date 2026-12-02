@@ -22,11 +22,12 @@ internal object VoiceImeSwitcher {
         }
 
         val dedicated = imm.enabledInputMethodList.firstOrNull { imi ->
+            val label = imi.loadLabel(service.packageManager).toString()
             imi.id.contains("voice", ignoreCase = true) ||
-                    imi.loadLabel(service.packageManager).toString().contains("음성")
+                label.contains("voice", ignoreCase = true) ||
+                label.contains("음성")
         }
         if (dedicated != null) {
-            @Suppress("DEPRECATION")
             service.switchInputMethod(dedicated.id)
             return
         }

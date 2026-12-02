@@ -1,5 +1,6 @@
 package dev.cloudholic.ieumgeul.ime
 
+import android.text.InputType
 import dev.cloudholic.ieumgeul.hangul.GestureDirection
 import dev.cloudholic.ieumgeul.keyboard.KeyboardModeListener
 import dev.cloudholic.ieumgeul.model.KeyboardMode
@@ -25,7 +26,8 @@ internal class KeyboardModeState(
     var activeMacroPanel: MacroPanelKind? = null
         private set
 
-    private var lastShiftTapAtMs = Long.MIN_VALUE
+    private var lastShiftTapAtMs: Long? = null
+    private var modeBeforeInputOverride: KeyboardMode? = null
 
     override fun onModeSwitchTap() {
         switchToMode(activeMode.nextOnTap())
@@ -52,7 +54,7 @@ internal class KeyboardModeState(
         if (activeMode == KeyboardMode.ENGLISH_UPPER) {
             activeMode = KeyboardMode.ENGLISH_LOWER
             shiftState = ShiftState.OFF
-            lastShiftTapAtMs = Long.MIN_VALUE
+            lastShiftTapAtMs = null
 
             onStateChanged()
             return
@@ -64,16 +66,17 @@ internal class KeyboardModeState(
                 lastShiftTapAtMs = timestampMs
             }
             ShiftState.ONE_SHOT -> {
-                shiftState = if (timestampMs - lastShiftTapAtMs <= SHIFT_DOUBLE_TAP_TIMEOUT_MS) {
+                val prevTapAtMs = lastShiftTapAtMs
+                shiftState = if (prevTapAtMs != null && timestampMs - prevTapAtMs in 0..SHIFT_DOUBLE_TAP_TIMEOUT_MS) {
                     ShiftState.CAPS_LOCK
                 } else {
                     ShiftState.OFF
                 }
-                lastShiftTapAtMs = Long.MIN_VALUE
+                lastShiftTapAtMs = null
             }
             ShiftState.CAPS_LOCK -> {
                 shiftState = ShiftState.OFF
-                lastShiftTapAtMs = Long.MIN_VALUE
+                lastShiftTapAtMs = null
             }
         }
 
@@ -93,6 +96,7 @@ internal class KeyboardModeState(
     }
 
     fun switchToMode(nextMode: KeyboardMode) {
+        modeBeforeInputOverride = null
         if (activeMode == nextMode) return
 
         if (!nextMode.isHangul) {
@@ -101,7 +105,7 @@ internal class KeyboardModeState(
 
         activeMode = nextMode
         shiftState = ShiftState.OFF
-        lastShiftTapAtMs = Long.MIN_VALUE
+        lastShiftTapAtMs = null
         numberQwertySecondPage = false
 
         if (nextMode != KeyboardMode.MACRO_PANEL) {
@@ -145,6 +149,33 @@ internal class KeyboardModeState(
         }
     }
 
+    /** Switches mode for specialized fields (number, password, email, URI) and restores on normal text. */
+    fun applyEditorInputType(inputType: Int) {
+        val forced = forcedModeFor(inputType)
+        if (forced != null) {
+            if (modeBeforeInputOverride == null) {
+                modeBeforeInputOverride = activeMode
+            }
+            if (activeMode != forced) {
+                activeMode = forced
+                activeMacroPanel = null
+                shiftState = ShiftState.OFF
+                lastShiftTapAtMs = null
+                numberQwertySecondPage = false
+            }
+        } else {
+            val restore = modeBeforeInputOverride
+            if (restore != null) {
+                modeBeforeInputOverride = null
+                activeMode = restore
+                activeMacroPanel = null
+                shiftState = ShiftState.OFF
+                lastShiftTapAtMs = null
+                numberQwertySecondPage = false
+            }
+        }
+    }
+
     fun normalizeForLandscape() {
         when (activeMode) {
             KeyboardMode.HANGUL_VOWEL, KeyboardMode.SYMBOL_BOARD, KeyboardMode.MACRO_PANEL -> {
@@ -160,6 +191,26 @@ internal class KeyboardModeState(
                 numberQwertySecondPage = true
             }
             else -> {}
+        }
+    }
+
+    private fun forcedModeFor(inputType: Int): KeyboardMode? {
+        return when (inputType and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_NUMBER,
+            InputType.TYPE_CLASS_PHONE,
+            InputType.TYPE_CLASS_DATETIME,
+                -> KeyboardMode.NUMBER
+            InputType.TYPE_CLASS_TEXT -> when (inputType and InputType.TYPE_MASK_VARIATION) {
+                InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_URI,
+                    -> KeyboardMode.ENGLISH_LOWER
+                else -> null
+            }
+            else -> null
         }
     }
 }
