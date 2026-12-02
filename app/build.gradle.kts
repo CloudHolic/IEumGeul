@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-val keyStrokeProperties = Properties().apply {
+val keyStoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
@@ -24,12 +24,12 @@ android {
     }
 
     signingConfigs {
-        if (!keyStrokeProperties.isEmpty) {
+        if (!keyStoreProperties.isEmpty) {
             create("release") {
-                storeFile = rootProject.file(keyStrokeProperties.getProperty("storeFile"))
-                storePassword = keyStrokeProperties.getProperty("storePassword")
-                keyAlias = keyStrokeProperties.getProperty("keyAlias")
-                keyPassword = keyStrokeProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(keyStoreProperties.getProperty("storeFile"))
+                storePassword = keyStoreProperties.getProperty("storePassword")
+                keyAlias = keyStoreProperties.getProperty("keyAlias")
+                keyPassword = keyStoreProperties.getProperty("keyPassword")
             }
         }
     }
