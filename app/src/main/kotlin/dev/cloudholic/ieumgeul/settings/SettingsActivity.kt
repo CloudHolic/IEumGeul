@@ -1,8 +1,8 @@
 package dev.cloudholic.ieumgeul.settings
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.core.view.isNotEmpty
@@ -39,15 +40,23 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var repository: SettingsRepository
     private var appSettings = AppSettings()
 
+    private lateinit var cheonjiinVowelRow: SwitchSettingRow
+    private lateinit var soundVolumeRow: ChoiceSettingRow
+    private lateinit var soundThemeRow: ChoiceSettingRow
+    private lateinit var keyboardOffsetRow: ChoiceSettingRow
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        enableEdgeToEdge()
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.padForSystemBars()
+        binding.root.padForSystemBarsAndIme()
 
         repository = SettingsRepository(this)
         appSettings = repository.snapshot()
         bindRows()
+        refreshDependentRows()
 
         binding.systemKeyboardRow.setOnClickListener {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
@@ -66,23 +75,23 @@ class SettingsActivity : AppCompatActivity() {
             IeumgeulApplication.applyNightMode(appSettings.themePreset)
         }
         addSwitchRow(general, R.string.settings_item_jongseong_flick,
-            appSettings.jongseongFlickEnabled) { checked ->
+            R.string.settings_summary_jongseong_flick, appSettings.jongseongFlickEnabled) { checked ->
             updateSettings { it.copy(jongseongFlickEnabled = checked) }
         }
-        addSwitchRow(general, R.string.settings_item_cheonjiin_vowel_key,
-            appSettings.cheonjiinVowelKey) { checked ->
+        cheonjiinVowelRow = addSwitchRow(general, R.string.settings_item_cheonjiin_vowel_key,
+            R.string.settings_summary_cheonjiin_vowel_key, appSettings.cheonjiinVowelKey) { checked ->
             updateSettings { it.copy(cheonjiinVowelKey = checked) }
         }
         addSwitchRow(general, R.string.settings_item_diagonal_flick,
-            appSettings.diagonalFlickEnabled) { checked ->
+            R.string.settings_summary_diagonal_flick, appSettings.diagonalFlickEnabled) { checked ->
             updateSettings { it.copy(diagonalFlickEnabled = checked) }
         }
         addSwitchRow(general, R.string.settings_item_qwerty_flick,
-            appSettings.qwertyFlickEnabled) { checked ->
+            R.string.settings_summary_qwerty_flick, appSettings.qwertyFlickEnabled) { checked ->
             updateSettings { it.copy(qwertyFlickEnabled = checked) }
         }
         addSwitchRow(general, R.string.settings_item_auto_restore,
-            appSettings.autoRestoreHangul) { checked ->
+            R.string.settings_summary_auto_restore, appSettings.autoRestoreHangul) { checked ->
             updateSettings { it.copy(autoRestoreHangul = checked) }
         }
         addChoiceRow(general, R.string.settings_item_preview, R.array.settings_preview_labels,
@@ -100,21 +109,21 @@ class SettingsActivity : AppCompatActivity() {
                 s.copy(feedback = s.feedback.copy(vibrationLevel = KeyVibrationLevel.entries[index]))
             }
         }
-        addChoiceRow(sound, R.string.settings_item_sound_volume, R.array.settings_volume_labels,
-            appSettings.feedback.soundVolumePercent / 10) { index ->
+        soundVolumeRow = addChoiceRow(sound, R.string.settings_item_sound_volume, R.array.settings_volume_labels,
+            volumeIndexFor(appSettings.feedback.soundVolumePercent)) { index ->
             updateSettings { s ->
-                s.copy(feedback = s.feedback.copy(soundVolumePercent = index * 10))
+                s.copy(feedback = s.feedback.copy(soundVolumePercent = volumePercentFor(index)))
             }
         }
         addSwitchRow(sound, R.string.settings_item_press_sound,
-            appSettings.feedback.keyPressSound) { checked ->
+            R.string.settings_summary_press_sound, appSettings.feedback.keyPressSound) { checked ->
             updateSettings { s -> s.copy(feedback = s.feedback.copy(keyPressSound = checked)) }
         }
         addSwitchRow(sound, R.string.settings_item_flick_sound,
-            appSettings.feedback.keyFlickSound) { checked ->
+            R.string.settings_summary_flick_sound, appSettings.feedback.keyFlickSound) { checked ->
             updateSettings { s -> s.copy(feedback = s.feedback.copy(keyFlickSound = checked)) }
         }
-        addChoiceRow(sound, R.string.settings_item_sound_theme, R.array.settings_sound_theme_labels,
+        soundThemeRow = addChoiceRow(sound, R.string.settings_item_sound_theme, R.array.settings_sound_theme_labels,
             KeySoundTheme.entries.indexOf(appSettings.feedback.soundTheme)) { index ->
             updateSettings { s ->
                 s.copy(feedback = s.feedback.copy(soundTheme = KeySoundTheme.entries[index]))
@@ -141,7 +150,7 @@ class SettingsActivity : AppCompatActivity() {
             KeyboardScale.entries.indexOf(appSettings.keyboardScale)) { index ->
             updateSettings { it.copy(keyboardScale = KeyboardScale.entries[index]) }
         }
-        addChoiceRow(layout, R.string.settings_item_offset, R.array.settings_offset_labels,
+        keyboardOffsetRow = addChoiceRow(layout, R.string.settings_item_offset, R.array.settings_offset_labels,
             KeyboardOffset.entries.indexOf(appSettings.keyboardOffset)) { index ->
             updateSettings { it.copy(keyboardOffset = KeyboardOffset.entries[index]) }
         }
@@ -167,7 +176,27 @@ class SettingsActivity : AppCompatActivity() {
     private fun updateSettings(transform: (AppSettings) -> AppSettings) {
         appSettings = transform(appSettings)
         repository.save(appSettings)
+        refreshDependentRows()
     }
+
+    private fun refreshDependentRows() {
+        cheonjiinVowelRow.setRowEnabled(
+            appSettings.hangulVariant == PortraitHangulVariant.GANADA ||
+                    appSettings.hangulVariant == PortraitHangulVariant.QWERTY_COMPACT,
+        )
+
+        val soundActive = appSettings.feedback.keyPressSound || appSettings.feedback.keyFlickSound
+        soundVolumeRow.setRowEnabled(soundActive)
+        soundThemeRow.setRowEnabled(soundActive)
+
+        keyboardOffsetRow.setRowEnabled(appSettings.keyboardScale != KeyboardScale.NORMAL)
+    }
+
+    private fun volumeIndexFor(percent: Int): Int =
+        if (percent < 10) 0 else (percent / 10).coerceIn(1, 10)
+
+    private fun volumePercentFor(index: Int): Int =
+        if (index == 0) 5 else index * 10
 
     private fun addActionRow(container: LinearLayout, titleRes: Int, summary: String? = null, onAction: () -> Unit) {
         if (container.isNotEmpty()) container.addView(MaterialDivider(this))
@@ -186,12 +215,13 @@ class SettingsActivity : AppCompatActivity() {
     private fun addSwitchRow(
         container: LinearLayout,
         titleRes: Int,
+        summaryRes: Int? = null,
         checked: Boolean,
         onChange: (Boolean) -> Unit,
-    ) {
+    ): SwitchSettingRow {
         if (container.isNotEmpty()) container.addView(MaterialDivider(this))
-        SwitchSettingRow(this).also {
-            it.configure(titleRes, checked)
+        return SwitchSettingRow(this).also {
+            it.configure(titleRes, checked, summaryRes)
             it.onCheckedChange = onChange
             container.addView(it, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -205,9 +235,9 @@ class SettingsActivity : AppCompatActivity() {
         labelsRes: Int,
         selectedIndex: Int,
         onSelect: (Int) -> Unit,
-    ) {
+    ): ChoiceSettingRow {
         if (container.isNotEmpty()) container.addView(MaterialDivider(this))
-        ChoiceSettingRow(this).also {
+        return ChoiceSettingRow(this).also {
             it.configure(titleRes, resources.getStringArray(labelsRes).toList(), selectedIndex)
             it.onSelect = onSelect
             container.addView(it, LinearLayout.LayoutParams(
@@ -229,10 +259,14 @@ class SettingsActivity : AppCompatActivity() {
                     putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name))
                     putExtra(Intent.EXTRA_TEXT, body)
                 }
-                startActivity(intent)
+                try {
+                    startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.contact_no_mail_app, Toast.LENGTH_SHORT).show()
+                }
             }
             .setNeutralButton(R.string.contact_copy) { _, _ ->
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), address))
                 Toast.makeText(this, R.string.contact_copied, Toast.LENGTH_SHORT).show()
             }

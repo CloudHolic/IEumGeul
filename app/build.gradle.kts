@@ -24,12 +24,16 @@ android {
     }
 
     signingConfigs {
-        if (!keyStoreProperties.isEmpty) {
+        val storePath = keyStoreProperties.getProperty("storeFile")
+        val storePass = keyStoreProperties.getProperty("storePassword")
+        val alias = keyStoreProperties.getProperty("keyAlias")
+        val keyPass = keyStoreProperties.getProperty("keyPassword")
+        if (!storePath.isNullOrBlank() && !storePass.isNullOrBlank() && !alias.isNullOrBlank() && !keyPass.isNullOrBlank()) {
             create("release") {
-                storeFile = rootProject.file(keyStoreProperties.getProperty("storeFile"))
-                storePassword = keyStoreProperties.getProperty("storePassword")
-                keyAlias = keyStoreProperties.getProperty("keyAlias")
-                keyPassword = keyStoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(storePath)
+                storePassword = storePass
+                keyAlias = alias
+                keyPassword = keyPass
             }
         }
     }

@@ -3,9 +3,9 @@ package dev.cloudholic.ieumgeul.settings
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.data.MacroStore
 import dev.cloudholic.ieumgeul.databinding.ActivityMacroEditorBinding
@@ -34,9 +34,11 @@ class MacroEditorActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        enableEdgeToEdge()
         binding = ActivityMacroEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.root.padForSystemBarsAndIme()
+        binding.macroEditorToolbar.setNavigationOnClickListener { finish() }
 
         val parsedKind = intent.getStringExtra(EXTRA_KIND)
             ?.let { name -> MacroPanelKind.entries.firstOrNull { it.name == name } }
@@ -62,21 +64,24 @@ class MacroEditorActivity : AppCompatActivity() {
             binding.macroBodyInput.setText(slot.body)
         }
 
-        binding.macroCodepointInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) = refreshPreview()
-        })
+        binding.macroLabelInput.doAfterTextChanged {
+            if (binding.macroLabelLayout.error != null) {
+                binding.macroLabelLayout.error = null
+            }
+        }
+        binding.macroCodepointInput.doAfterTextChanged { refreshPreview() }
         refreshPreview()
 
         binding.macroCodepointInsert.setOnClickListener {
             val ch = previewChar() ?: return@setOnClickListener
-            val at = binding.macroBodyInput.selectionStart.takeIf { it >= 0 }
-                ?: binding.macroBodyInput.length()
-
             val body = binding.macroBodyInput.text ?: return@setOnClickListener
-            body.insert(at, ch)
-            binding.macroBodyInput.setSelection(at + ch.length)
+            val rawStart = binding.macroBodyInput.selectionStart
+            val rawEnd = binding.macroBodyInput.selectionEnd
+            val start = if (rawStart >= 0 && rawEnd >= 0) minOf(rawStart, rawEnd) else body.length
+            val end = if (rawStart >= 0 && rawEnd >= 0) maxOf(rawStart, rawEnd) else body.length
+
+            body.replace(start, end, ch)
+            binding.macroBodyInput.setSelection(start + ch.length)
         }
     }
 
@@ -93,7 +98,9 @@ class MacroEditorActivity : AppCompatActivity() {
         }
         val code = digits.toIntOrNull(radix) ?: return null
 
-        if (!Character.isValidCodePoint(code)) return null
+        if (!Character.isValidCodePoint(code) || code == 0 || code in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code) {
+            return null
+        }
 
         return String(Character.toChars(code))
     }

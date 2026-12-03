@@ -32,13 +32,14 @@
             android:exported="false"
             android:label="@string/macro_editor_title"
             android:theme="@style/Theme.IEumGeul"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".settings.UsageTipsActivity"
             android:exported="false"
             android:label="@string/usage_tips_title"
-            android:theme="@style/Theme.IEumGeul" />
+            android:theme="@style/Theme.IEumGeul"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
 
         <activity
             android:name=".settings.MacroManagerActivity"
@@ -49,7 +50,8 @@
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="true"
-            android:theme="@style/Theme.IEumGeul">
+            android:theme="@style/Theme.IEumGeul"
+            android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

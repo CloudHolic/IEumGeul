@@ -1,6 +1,7 @@
 package dev.cloudholic.ieumgeul.settings
 
 import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import dev.cloudholic.ieumgeul.databinding.ActivityUsageTipsBinding
 
@@ -12,8 +13,10 @@ class UsageTipsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        enableEdgeToEdge()
         binding = ActivityUsageTipsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.padForSystemBars()
+        binding.root.padForSystemBarsAndIme()
+        binding.tipsToolbar.setNavigationOnClickListener { finish() }
     }
 }

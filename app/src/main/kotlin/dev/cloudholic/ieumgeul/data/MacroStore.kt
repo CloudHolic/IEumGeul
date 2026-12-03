@@ -35,6 +35,12 @@ class MacroStore(context: Context) {
         slotCache.remove(kind)
     }
 
+    /** Clears stored overrides for [kind], reverting all slots in that panel to defaults. */
+    fun resetPanel(kind: MacroPanelKind) {
+        preferences.edit { remove(preferencesKey(kind)) }
+        slotCache.remove(kind)
+    }
+
     private fun load(kind: MacroPanelKind): List<MacroSlot> {
         val defaults = MacroDefaults.forKind(kind)
         val raw = preferences.getString(preferencesKey(kind), null) ?: return defaults

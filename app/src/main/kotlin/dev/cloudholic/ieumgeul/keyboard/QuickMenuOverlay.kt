@@ -148,6 +148,7 @@ class QuickMenuOverlay(context: Context) : FrameLayout(context) {
                 textSize = 15f
                 setPadding(context.dp(14), 0, 0, 0)
             }
+            labels.add(labelView)
             addView(
                 labelView,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT),

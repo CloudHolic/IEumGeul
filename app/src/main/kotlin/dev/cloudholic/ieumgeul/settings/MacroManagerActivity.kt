@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
@@ -16,12 +17,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.data.MacroStore
 import dev.cloudholic.ieumgeul.databinding.ActivityMacroManagerBinding
-import dev.cloudholic.ieumgeul.model.MacroDefaults
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
 import dev.cloudholic.ieumgeul.render.dp
 
 /** Lists the 56 macro slots for the four panels; taps open the slot editor. */
 class MacroManagerActivity : AppCompatActivity() {
+
+    companion object {
+        private const val STATE_KIND = "kind"
+    }
 
     private lateinit var binding: ActivityMacroManagerBinding
     private lateinit var store: MacroStore
@@ -33,9 +37,16 @@ class MacroManagerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        enableEdgeToEdge()
         binding = ActivityMacroManagerBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.root.padForSystemBars()
+        binding.macroManagerToolbar.setNavigationOnClickListener { finish() }
+
+        savedInstanceState?.getString(STATE_KIND)
+            ?.let { name -> MacroPanelKind.entries.firstOrNull { it.name == name } }
+            ?.let {currentKind = it }
 
         store = MacroStore(this)
         MacroPanelKind.entries.forEach { kind ->
@@ -44,9 +55,14 @@ class MacroManagerActivity : AppCompatActivity() {
         binding.panelButtons.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) selectPanel(MacroPanelKind.entries[checkedId - 1])
         }
-        binding.panelButtons.check(MacroPanelKind.HAPPY.ordinal + 1)
+        binding.panelButtons.check(currentKind.ordinal + 1)
 
         binding.restoreAllButton.setOnClickListener { confirmRestoreAll() }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_KIND, currentKind.name)
     }
 
     private fun panelButton(kind: MacroPanelKind): MaterialButton =
@@ -122,9 +138,7 @@ class MacroManagerActivity : AppCompatActivity() {
             .setTitle(R.string.macro_manager_restore_all)
             .setMessage(R.string.macro_manager_restore_all_message)
             .setPositiveButton(R.string.macro_manager_restore) { _, _ ->
-                MacroDefaults.forKind(currentKind).forEachIndexed { index, slot ->
-                    store.update(currentKind, index, slot)
-                }
+                store.resetPanel(currentKind)
                 rebuildSlots()
             }
             .setNegativeButton(R.string.settings_cancel, null)

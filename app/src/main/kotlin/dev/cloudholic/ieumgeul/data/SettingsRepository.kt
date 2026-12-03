@@ -40,57 +40,76 @@ internal class SettingsRepository(context: Context) {
 
     private companion object {
         const val PREFS_NAME = "ieumgeul_settings"
+        const val KEY_THEME = "theme"
+        const val KEY_JONGSEONG_FLICK = "jongseong_flick"
+        const val KEY_CHEONJIIN_VOWEL_KEY = "cheonjiin_vowel_key"
+        const val KEY_DIAGONAL_FLICK = "diagonal_flick"
+        const val KEY_QWERTY_FLICK = "qwerty_flick"
+        const val KEY_AUTO_RESTORE = "auto_restore"
+        const val KEY_PREVIEW_MODE = "preview_mode"
+        const val KEY_FLICK_SENSITIVITY = "flick_sensitivity"
+        const val KEY_HANGUL_VARIANT = "hangul_variant"
+        const val KEY_ENGLISH_VARIANT = "english_variant"
+        const val KEY_NUMBER_VARIANT = "number_variant"
+        const val KEY_KEYBOARD_SCALE = "keyboard_scale"
+        const val KEY_KEYBOARD_OFFSET = "keyboard_offset"
+        const val KEY_UTILITY_ROW_ORDER = "utility_row_order"
+        const val KEY_VIBRATION_LEVEL = "vibration_level"
+        const val KEY_PRESS_SOUND = "key_press_sound"
+        const val KEY_FLICK_SOUND = "key_flick_sound"
+        const val KEY_SOUND_VOLUME = "sound_volume"
+        const val KEY_SOUND_THEME = "sound_theme"
     }
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun snapshot(): AppSettings = AppSettings(
-        themePreset = enum("theme", ThemePreset.SYSTEM_DYNAMIC),
-        jongseongFlickEnabled = prefs.getBoolean("jongseong_flick", true),
-        cheonjiinVowelKey = prefs.getBoolean("cheonjiin_vowel_key", false),
-        diagonalFlickEnabled = prefs.getBoolean("diagonal_flick", false),
-        qwertyFlickEnabled = prefs.getBoolean("qwerty_flick", true),
-        autoRestoreHangul = prefs.getBoolean("auto_restore", true),
-        previewMode = enum("preview_mode", PreviewMode.PREVIEW_AND_GUIDE),
-        flickSensitivity = enum("flick_sensitivity", FlickSensitivity.NORMAL),
-        hangulVariant = enum("hangul_variant", PortraitHangulVariant.CHEONJIIN),
-        englishVariant = enum("english_variant", PortraitEnglishVariant.ABC),
-        numberVariant = enum("number_variant", PortraitNumberVariant.NUMBER_123),
-        keyboardScale = enum("keyboard_scale", KeyboardScale.NORMAL),
-        keyboardOffset = enum("keyboard_offset", KeyboardOffset.CENTER),
-        utilityRowOrder = enum("utility_row_order", UtilityRowOrder.MODE_SPACE_ENTER_DELETE),
+        themePreset = enum(KEY_THEME, ThemePreset.SYSTEM_DYNAMIC),
+        jongseongFlickEnabled = prefs.getBoolean(KEY_JONGSEONG_FLICK, true),
+        cheonjiinVowelKey = prefs.getBoolean(KEY_CHEONJIIN_VOWEL_KEY, false),
+        diagonalFlickEnabled = prefs.getBoolean(KEY_DIAGONAL_FLICK, false),
+        qwertyFlickEnabled = prefs.getBoolean(KEY_QWERTY_FLICK, true),
+        autoRestoreHangul = prefs.getBoolean(KEY_AUTO_RESTORE, true),
+        previewMode = enum(KEY_PREVIEW_MODE, PreviewMode.PREVIEW_AND_GUIDE),
+        flickSensitivity = enum(KEY_FLICK_SENSITIVITY, FlickSensitivity.NORMAL),
+        hangulVariant = enum(KEY_HANGUL_VARIANT, PortraitHangulVariant.CHEONJIIN),
+        englishVariant = enum(KEY_ENGLISH_VARIANT, PortraitEnglishVariant.ABC),
+        numberVariant = enum(KEY_NUMBER_VARIANT, PortraitNumberVariant.NUMBER_123),
+        keyboardScale = enum(KEY_KEYBOARD_SCALE, KeyboardScale.NORMAL),
+        keyboardOffset = enum(KEY_KEYBOARD_OFFSET, KeyboardOffset.CENTER),
+        utilityRowOrder = enum(KEY_UTILITY_ROW_ORDER, UtilityRowOrder.MODE_SPACE_ENTER_DELETE),
         feedback = FeedbackSettings(
-            vibrationLevel = enum("vibration_level", KeyVibrationLevel.NORMAL),
-            keyPressSound = prefs.getBoolean("key_press_sound", true),
-            keyFlickSound = prefs.getBoolean("key_flick_sound", true),
-            soundVolumePercent = prefs.getInt("sound_volume", 50),
-            soundTheme = enum("sound_theme", KeySoundTheme.THEME_1),
+            vibrationLevel = enum(KEY_VIBRATION_LEVEL, KeyVibrationLevel.NORMAL),
+            keyPressSound = prefs.getBoolean(KEY_PRESS_SOUND, true),
+            keyFlickSound = prefs.getBoolean(KEY_FLICK_SOUND, true),
+            soundVolumePercent = prefs.getInt(KEY_SOUND_VOLUME, 50),
+            soundTheme = enum(KEY_SOUND_THEME, KeySoundTheme.THEME_1),
         ),
     )
 
     /** Persists the full snapshot. */
     fun save(settings: AppSettings) {
         prefs.edit {
-            putString("theme", settings.themePreset.name)
-                .putBoolean("jongseong_flick", settings.jongseongFlickEnabled)
-                .putBoolean("cheonjiin_vowel_key", settings.cheonjiinVowelKey)
-                .putBoolean("diagonal_flick", settings.diagonalFlickEnabled)
-                .putBoolean("qwerty_flick", settings.qwertyFlickEnabled)
-                .putBoolean("auto_restore", settings.autoRestoreHangul)
-                .putString("preview_mode", settings.previewMode.name)
-                .putString("flick_sensitivity", settings.flickSensitivity.name)
-                .putString("hangul_variant", settings.hangulVariant.name)
-                .putString("english_variant", settings.englishVariant.name)
-                .putString("number_variant", settings.numberVariant.name)
-                .putString("keyboard_scale", settings.keyboardScale.name)
-                .putString("keyboard_offset", settings.keyboardOffset.name)
-                .putString("utility_row_order", settings.utilityRowOrder.name)
-                .putString("vibration_level", settings.feedback.vibrationLevel.name)
-                .putBoolean("key_press_sound", settings.feedback.keyPressSound)
-                .putBoolean("key_flick_sound", settings.feedback.keyFlickSound)
-                .putInt("sound_volume", settings.feedback.soundVolumePercent)
-                .putString("sound_theme", settings.feedback.soundTheme.name)
+            putString(KEY_THEME, settings.themePreset.name)
+                .putBoolean(KEY_JONGSEONG_FLICK, settings.jongseongFlickEnabled)
+                .putBoolean(KEY_CHEONJIIN_VOWEL_KEY, settings.cheonjiinVowelKey)
+                .putBoolean(KEY_DIAGONAL_FLICK, settings.diagonalFlickEnabled)
+                .putBoolean(KEY_QWERTY_FLICK, settings.qwertyFlickEnabled)
+                .putBoolean(KEY_AUTO_RESTORE, settings.autoRestoreHangul)
+                .putString(KEY_PREVIEW_MODE, settings.previewMode.name)
+                .putString(KEY_FLICK_SENSITIVITY, settings.flickSensitivity.name)
+                .putString(KEY_HANGUL_VARIANT, settings.hangulVariant.name)
+                .putString(KEY_ENGLISH_VARIANT, settings.englishVariant.name)
+                .putString(KEY_NUMBER_VARIANT, settings.numberVariant.name)
+                .putString(KEY_KEYBOARD_SCALE, settings.keyboardScale.name)
+                .putString(KEY_KEYBOARD_OFFSET, settings.keyboardOffset.name)
+                .putString(KEY_UTILITY_ROW_ORDER, settings.utilityRowOrder.name)
+                .putString(KEY_VIBRATION_LEVEL, settings.feedback.vibrationLevel.name)
+                .putBoolean(KEY_PRESS_SOUND, settings.feedback.keyPressSound)
+                .putBoolean(KEY_FLICK_SOUND, settings.feedback.keyFlickSound)
+                .putInt(KEY_SOUND_VOLUME, settings.feedback.soundVolumePercent)
+                .putString(KEY_SOUND_THEME, settings.feedback.soundTheme.name)
         }
     }
 

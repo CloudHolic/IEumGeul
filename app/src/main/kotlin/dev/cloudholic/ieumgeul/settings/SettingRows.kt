@@ -17,6 +17,12 @@ class SwitchSettingRow(context: Context) : LinearLayout(context) {
 
     private val titleView = TextView(context).apply { textSize = 16f }
 
+    private val summaryView = TextView(context).apply {
+        textSize = 14f
+        setTextColor(MaterialColors.getColor(this, android.R.attr.textColorSecondary, 0))
+        isVisible = false
+    }
+
     private val switchView = MaterialSwitch(context)
 
     var onCheckedChange: ((Boolean) -> Unit)? = null
@@ -25,18 +31,47 @@ class SwitchSettingRow(context: Context) : LinearLayout(context) {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = context.dp(64)
-        setPadding(context.dp(20), context.dp(8), context.dp(20), context.dp(8))
+        setPadding(context.dp(20), context.dp(10), context.dp(20), context.dp(10))
+        isClickable = true
+        isFocusable = true
 
-        titleView.layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
-        addView(titleView)
-        addView(switchView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        val typed = TypedValue()
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, typed, true)
+        setBackgroundResource(typed.resourceId)
+
+        val textColumn = LinearLayout(context).apply {
+            orientation = VERTICAL
+            addView(titleView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(summaryView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                topMargin = context.dp(2)
+            })
+        }
+        addView(textColumn, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(switchView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            marginStart = context.dp(12)
+        })
+
+        setOnClickListener { switchView.toggle() }
         switchView.setOnCheckedChangeListener { _, checked -> onCheckedChange?.invoke(checked) }
     }
 
     /** Call before assigning [onCheckedChange] to avoid a spurious callback. */
-    fun configure(titleRes: Int, checked: Boolean) {
+    fun configure(titleRes: Int, checked: Boolean, summaryRes: Int? = null) {
         titleView.setText(titleRes)
         switchView.isChecked = checked
+        if (summaryRes != null) {
+            summaryView.setText(summaryRes)
+            summaryView.isVisible = true
+        } else {
+            summaryView.text = ""
+            summaryView.isVisible = false
+        }
+    }
+
+    fun setRowEnabled(enabled: Boolean) {
+        isEnabled = enabled
+        switchView.isEnabled = enabled
+        alpha = if (enabled) 1f else 0.38f
     }
 }
 
@@ -67,6 +102,11 @@ abstract class TitledSettingRow(context: Context) : LinearLayout(context) {
         addView(summaryView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             topMargin = context.dp(2)
         })
+    }
+
+    fun setRowEnabled(enabled: Boolean) {
+        isEnabled = enabled
+        alpha = if (enabled) 1f else 0.38f
     }
 }
 

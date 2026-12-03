@@ -166,8 +166,8 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
         val bars = insets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout())
         var changed = false
 
-        if (bottomInsetPx != bottom) {
-            bottomInsetPx = bottom
+        if (bottomInsetPx != bars.bottom) {
+            bottomInsetPx = bars.bottom
             changed = true
         }
 
