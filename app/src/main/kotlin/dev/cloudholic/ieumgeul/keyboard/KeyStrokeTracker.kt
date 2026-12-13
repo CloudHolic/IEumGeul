@@ -29,8 +29,8 @@ internal class KeyStrokeTracker(
     }
 
     companion object {
-        private const val BACKSPACE_REPEAT_INITIAL_DELAY_MS = 450L
-        private const val BACKSPACE_REPEAT_INTERVAL_MS = 60L
+        private const val KEY_REPEAT_INITIAL_DELAY_MS = 450L
+        private const val KEY_REPEAT_INTERVAL_MS = 60L
     }
 
     var listeners: KeyboardListeners? = null
@@ -60,27 +60,21 @@ internal class KeyStrokeTracker(
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private var downX = 0f
     private var downY = 0f
-    private var backspaceRepeated = false
-    private var spaceRepeated = false
+    private var keyRepeated = false
     private var longPressTriggered = false
 
-    private val backspaceRepeatRunnable = object : Runnable {
+    private val keyRepeatRunnable = object : Runnable {
         override fun run() {
-            if (startCell?.spec?.action != KeyAction.Backspace || lockedDirection != null) return
+            if (lockedDirection != null) return
 
-            backspaceRepeated = true
-            listeners?.editing?.onBackspaceTap()
-            handler.postDelayed(this, BACKSPACE_REPEAT_INTERVAL_MS)
-        }
-    }
+            when (startCell?.spec?.action) {
+                KeyAction.Backspace -> listeners?.editing?.onBackspaceTap()
+                KeyAction.Space -> listeners?.typing?.onCommitLiteral(" ")
+                else -> return
+            }
 
-    private val spaceRepeatRunnable = object : Runnable {
-        override fun run() {
-            if (startCell?.spec?.action != KeyAction.Space || lockedDirection != null) return
-
-            spaceRepeated = true
-            listeners?.typing?.onCommitLiteral(" ")
-            handler.postDelayed(this, BACKSPACE_REPEAT_INTERVAL_MS)
+            keyRepeated = true
+            handler.postDelayed(this, KEY_REPEAT_INTERVAL_MS)
         }
     }
 
@@ -114,14 +108,7 @@ internal class KeyStrokeTracker(
                 val newIndex = event.actionIndex
                 if (activePointerId != MotionEvent.INVALID_POINTER_ID) {
                     val prevIndex = event.findPointerIndex(activePointerId)
-                    if (prevIndex >= 0) {
-                        val prevX = event.getX(prevIndex)
-                        val prevY = event.getY(prevIndex)
-                        updateStroke(prevX, prevY)
-                        finishStroke(prevX, prevY, event.eventTime)
-                    } else {
-                        cancel()
-                    }
+                    if (prevIndex >= 0) finishStrokeAt(event, prevIndex) else cancel()
                 }
 
                 startStroke(
@@ -139,23 +126,11 @@ internal class KeyStrokeTracker(
             }
             MotionEvent.ACTION_POINTER_UP -> {
                 val index = event.actionIndex
-                if (event.getPointerId(index) == activePointerId) {
-                    val x = event.getX(index)
-                    val y = event.getY(index)
-                    updateStroke(x, y)
-                    finishStroke(x, y, event.eventTime)
-                }
+                if (event.getPointerId(index) == activePointerId) finishStrokeAt(event, index)
             }
             MotionEvent.ACTION_UP -> {
                 val index = event.findPointerIndex(activePointerId)
-                if (index >= 0) {
-                    val x = event.getX(index)
-                    val y = event.getY(index)
-                    updateStroke(x, y)
-                    finishStroke(x, y, event.eventTime)
-                } else {
-                    cancel()
-                }
+                if (index >= 0) finishStrokeAt(event, index) else cancel()
             }
             MotionEvent.ACTION_CANCEL -> {
                 cancel()
@@ -166,8 +141,7 @@ internal class KeyStrokeTracker(
     }
 
     fun cancel() {
-        handler.removeCallbacks(backspaceRepeatRunnable)
-        handler.removeCallbacks(spaceRepeatRunnable)
+        handler.removeCallbacks(keyRepeatRunnable)
         handler.removeCallbacks(longPressRunnable)
 
         resetStrokeState()
@@ -175,8 +149,7 @@ internal class KeyStrokeTracker(
     }
 
     private fun startStroke(pointerId: Int, x: Float, y: Float, downTimeMs: Long) {
-        handler.removeCallbacks(backspaceRepeatRunnable)
-        handler.removeCallbacks(spaceRepeatRunnable)
+        handler.removeCallbacks(keyRepeatRunnable)
         handler.removeCallbacks(longPressRunnable)
 
         val cell = grid.findCellAt(x, y)
@@ -188,16 +161,12 @@ internal class KeyStrokeTracker(
         strokeDownTimeMs = downTimeMs
         lockedDirection = null
         leftStartKey = false
-        backspaceRepeated = false
-        spaceRepeated = false
+        keyRepeated = false
         longPressTriggered = false
         slideBar.reset()
 
-        if (cell?.spec?.action == KeyAction.Backspace) {
-            handler.postDelayed(backspaceRepeatRunnable, BACKSPACE_REPEAT_INITIAL_DELAY_MS)
-        }
-        if (cell?.spec?.action == KeyAction.Space) {
-            handler.postDelayed(spaceRepeatRunnable, BACKSPACE_REPEAT_INITIAL_DELAY_MS)
+        if (cell?.spec?.action == KeyAction.Backspace || cell?.spec?.action == KeyAction.Space) {
+            handler.postDelayed(keyRepeatRunnable, KEY_REPEAT_INITIAL_DELAY_MS)
         }
         if (cell?.spec?.longPressAction != null) {
             handler.postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
@@ -244,8 +213,7 @@ internal class KeyStrokeTracker(
             }
 
             if (locked != null) {
-                handler.removeCallbacks(backspaceRepeatRunnable)
-                handler.removeCallbacks(spaceRepeatRunnable)
+                handler.removeCallbacks(keyRepeatRunnable)
                 handler.removeCallbacks(longPressRunnable)
 
                 val canceledDiagonal = origin.spec.action is KeyAction.Consonant && locked.isDiagonal && !diagonalFlickEnabled
@@ -277,16 +245,22 @@ internal class KeyStrokeTracker(
         }
     }
 
+    private fun finishStrokeAt(event: MotionEvent, pointerIndex: Int) {
+        val x = event.getX(pointerIndex)
+        val y = event.getY(pointerIndex)
+
+        updateStroke(x, y)
+        finishStroke(x, y, event.eventTime)
+    }
+
     private fun finishStroke(upX: Float, upY: Float, eventTimeMs: Long) {
-        handler.removeCallbacks(backspaceRepeatRunnable)
-        handler.removeCallbacks(spaceRepeatRunnable)
+        handler.removeCallbacks(keyRepeatRunnable)
         handler.removeCallbacks(longPressRunnable)
 
         val origin = startCell
         val direction = lockedDirection
         val hadLeftStart = leftStartKey
-        val hadBackspaceResult = backspaceRepeated
-        val hadSpaceResult = spaceRepeated
+        val hadRepeatResult = keyRepeated
         val hadLongPressResult = longPressTriggered
         val hasSlideBar = slideBar.isActive
         val slideBarReleaseIndex = slideBar.hoverIndex
@@ -309,8 +283,7 @@ internal class KeyStrokeTracker(
             direction = direction,
             releaseCell = grid.findCellAt(upX, upY),
             hadLeftStart = hadLeftStart,
-            hadBackspaceResult = hadBackspaceResult,
-            hadSpaceResult = hadSpaceResult,
+            hadRepeatResult = hadRepeatResult,
             eventTimeMs = eventTimeMs,
             listeners = l,
         )
@@ -322,8 +295,7 @@ internal class KeyStrokeTracker(
         targetHighlightCell = null
         lockedDirection = null
         leftStartKey = false
-        backspaceRepeated = false
-        spaceRepeated = false
+        keyRepeated = false
         longPressTriggered = false
         slideBar.reset()
     }

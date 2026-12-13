@@ -3,13 +3,11 @@ package dev.cloudholic.ieumgeul.ime
 import android.content.Context
 import android.inputmethodservice.InputMethodService
 import android.view.inputmethod.InputMethodManager
-import android.widget.Toast
-import dev.cloudholic.ieumgeul.R
 
-/** Hands control to a system voice IME; falls back to a guidance toast. */
+/** Hands control to a system voice IME. */
 internal object VoiceImeSwitcher {
 
-    fun switch(service: InputMethodService) {
+    fun switch(service: InputMethodService): Boolean {
         val imm = service.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
 
         for (imi in imm.enabledInputMethodList) {
@@ -17,21 +15,21 @@ internal object VoiceImeSwitcher {
                 .firstOrNull { it.mode == "voice" }
             if (voiceSubtype != null) {
                 service.switchInputMethod(imi.id, voiceSubtype)
-                return
+                return true
             }
         }
 
         val dedicated = imm.enabledInputMethodList.firstOrNull { imi ->
             val label = imi.loadLabel(service.packageManager).toString()
             imi.id.contains("voice", ignoreCase = true) ||
-                label.contains("voice", ignoreCase = true) ||
-                label.contains("음성")
+                    label.contains("voice", ignoreCase = true) ||
+                    label.contains("음성")
         }
         if (dedicated != null) {
             service.switchInputMethod(dedicated.id)
-            return
+            return true
         }
 
-        Toast.makeText(service, R.string.voice_input_missing, Toast.LENGTH_SHORT).show()
+        return false
     }
 }

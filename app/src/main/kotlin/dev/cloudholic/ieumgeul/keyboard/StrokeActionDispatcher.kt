@@ -14,8 +14,7 @@ internal object StrokeActionDispatcher {
         direction: GestureDirection?,
         releaseCell: KeyCell?,
         hadLeftStart: Boolean,
-        hadBackspaceResult: Boolean,
-        hadSpaceResult: Boolean,
+        hadRepeatResult: Boolean,
         eventTimeMs: Long,
         listeners: KeyboardListeners,
     ) {
@@ -140,7 +139,7 @@ internal object StrokeActionDispatcher {
             }
             KeyAction.Space -> {
                 if (direction == null) {
-                    if (!hadSpaceResult) listeners.typing.onCommitLiteral(" ")
+                    if (!hadRepeatResult) listeners.typing.onCommitLiteral(" ")
                 } else {
                     listeners.editing.onSpaceFlick(direction)
                 }
@@ -154,7 +153,7 @@ internal object StrokeActionDispatcher {
             }
             KeyAction.Backspace -> {
                 if (direction == null) {
-                    if (!hadBackspaceResult) listeners.editing.onBackspaceTap()
+                    if (!hadRepeatResult) listeners.editing.onBackspaceTap()
                 } else {
                     listeners.editing.onBackspaceFlick(direction)
                 }

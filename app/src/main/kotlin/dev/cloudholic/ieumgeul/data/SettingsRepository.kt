@@ -62,7 +62,7 @@ internal class SettingsRepository(context: Context) {
     }
 
     private val prefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        context.createDeviceProtectedStorageContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun snapshot(): AppSettings = AppSettings(
         themePreset = enum(KEY_THEME, ThemePreset.SYSTEM_DYNAMIC),

@@ -52,6 +52,7 @@
     <string name="settings_item_menu_order">하단 메뉴 배치</string>
     <string name="settings_item_scale">세로 자판 크기</string>
     <string name="settings_item_offset">세로 자판 위치</string>
+    <string name="available_after_unlock">잠금 해제 후 사용할 수 있습니다.</string>
     <string name="voice_input_missing">활성화된 시스템 음성 입력기가 없습니다. 시스템 키보드 설정을 확인해 주세요.</string>
     <string name="quick_menu_tips">사용법 및 팁</string>
     <string name="settings_section_help">도움말</string>

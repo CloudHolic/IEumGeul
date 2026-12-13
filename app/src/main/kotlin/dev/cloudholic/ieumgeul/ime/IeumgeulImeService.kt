@@ -3,10 +3,14 @@ package dev.cloudholic.ieumgeul.ime
 import android.content.Intent
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
+import android.os.UserManager
+import android.text.InputType
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
+import androidx.annotation.StringRes
 import dev.cloudholic.ieumgeul.R
 import dev.cloudholic.ieumgeul.data.AppSettings
 import dev.cloudholic.ieumgeul.data.MacroStore
@@ -17,13 +21,16 @@ import dev.cloudholic.ieumgeul.hangul.HangulEngineSettings
 import dev.cloudholic.ieumgeul.hangul.VowelElement
 import dev.cloudholic.ieumgeul.keyboard.HangulTypingListener
 import dev.cloudholic.ieumgeul.keyboard.KeyboardListeners
+import dev.cloudholic.ieumgeul.keyboard.KeyboardNotice
 import dev.cloudholic.ieumgeul.keyboard.KeyboardPanelListener
 import dev.cloudholic.ieumgeul.keyboard.KeyboardView
 import dev.cloudholic.ieumgeul.keyboard.QuickMenuOverlay
 import dev.cloudholic.ieumgeul.keyboard.TextEditingListener
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardMode
+import dev.cloudholic.ieumgeul.model.MacroDefaults
 import dev.cloudholic.ieumgeul.model.MacroPanelKind
+import dev.cloudholic.ieumgeul.render.dp
 import dev.cloudholic.ieumgeul.settings.MacroEditorActivity
 import dev.cloudholic.ieumgeul.settings.MacroManagerActivity
 import dev.cloudholic.ieumgeul.settings.SettingsActivity
@@ -38,6 +45,7 @@ class IeumgeulImeService : InputMethodService(),
     private val macroStore by lazy { MacroStore(this) }
     private val feedbackController by lazy { FeedbackController(this) }
     private val settingsRepository by lazy { SettingsRepository(this) }
+    private val userManager by lazy { getSystemService(UserManager::class.java) }
 
     private val compositionSession = CompositionSession(
         inputConnection = { currentInputConnection },
@@ -48,11 +56,14 @@ class IeumgeulImeService : InputMethodService(),
         onStateChanged = { syncKeyboardViewState() },
     )
 
+    private val physicalKeyboardInput = PhysicalKeyboardInput(compositionSession, modeState)
+
     private var appSettings = AppSettings()
     private var enterActionLabel: String? = null
 
     private var keyboardView: KeyboardView? = null
     private var quickMenuOverlay: QuickMenuOverlay? = null
+    private var keyboardNotice: KeyboardNotice? = null
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 
@@ -83,18 +94,35 @@ class IeumgeulImeService : InputMethodService(),
             keyboard.onPaletteChanged = { quickMenu.applyPalette(it) }
 
             quickMenu.onOpenTips = { startAppActivity(Intent(this, UsageTipsActivity::class.java)) }
-            quickMenu.onEditPhrases = { startAppActivity(Intent(this, MacroManagerActivity::class.java) )}
+            quickMenu.onEditPhrases = { startAppActivity(Intent(this, MacroManagerActivity::class.java)) }
             quickMenu.onOpenSettings = { onOpenSettings() }
             quickMenu.onCloseKeyboard = { requestHideSelf(0) }
         }
 
+        val notice = KeyboardNotice(this)
+
         quickMenuOverlay = overlay
+        keyboardNotice = notice
 
         return FrameLayout(this).apply {
             addView(keyboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT))
             addView(overlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(notice, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                    setMargins(dp(12), dp(12), dp(12), dp(12))
+            })
+        }
+    }
+
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+
+        compositionSession.resetForInputStart()
+
+        if (!restarting && attribute != null) {
+            modeState.applyEditorInputType(attribute.inputType)
         }
     }
 
@@ -104,7 +132,6 @@ class IeumgeulImeService : InputMethodService(),
         appSettings = settingsRepository.snapshot()
         applySessionSettings()
 
-        compositionSession.resetForInputStart()
         modeState.normalizeForInputStart()
         if (!restarting && editorInfo != null) {
             modeState.applyEditorInputType(editorInfo.inputType)
@@ -118,6 +145,7 @@ class IeumgeulImeService : InputMethodService(),
     override fun onFinishInputView(finishingInput: Boolean) {
         keyboardView?.dismissPopup()
         quickMenuOverlay?.hide()
+        keyboardNotice?.hide()
         compositionSession.finishForInputEnd()
 
         super.onFinishInputView(finishingInput)
@@ -190,7 +218,8 @@ class IeumgeulImeService : InputMethodService(),
         compositionSession.commitLiteral(text)
         modeState.consumeOneShotShift()
 
-        if ((modeState.activeMode == KeyboardMode.SYMBOL_BOARD || modeState.activeMode == KeyboardMode.MACRO_PANEL) && appSettings.autoRestoreHangul) {
+        val inAuxiliaryPanel = modeState.activeMode == KeyboardMode.SYMBOL_BOARD || modeState.activeMode == KeyboardMode.MACRO_PANEL
+        if (inAuxiliaryPanel && appSettings.autoRestoreHangul) {
             modeState.switchToMode(KeyboardMode.HANGUL)
         }
     }
@@ -276,12 +305,12 @@ class IeumgeulImeService : InputMethodService(),
     }
 
     override fun onSwitchVoiceInput() {
-        VoiceImeSwitcher.switch(this)
+        if (!VoiceImeSwitcher.switch(this)) showNotice(R.string.voice_input_missing)
     }
 
     override fun onMenuFlick(direction: GestureDirection) {
         when (direction) {
-            GestureDirection.UP -> VoiceImeSwitcher.switch(this)
+            GestureDirection.UP -> onSwitchVoiceInput()
             GestureDirection.LEFT -> startAppActivity(Intent(this, UsageTipsActivity::class.java))
             else -> {}
         }
@@ -299,18 +328,24 @@ class IeumgeulImeService : InputMethodService(),
         startAppActivity(MacroEditorActivity.createIntent(this, kind, index))
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_SPACE && event?.isShiftPressed == true) {
-            modeState.switchToMode(
-                if (modeState.activeMode.isHangul) KeyboardMode.ENGLISH_LOWER else KeyboardMode.HANGUL
-            )
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val inputType = currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL
+        return physicalKeyboardInput.onKeyDown(event, inputType) || super.onKeyDown(keyCode, event)
     }
 
     private fun startAppActivity(intent: Intent) {
+        // Activities cannot be launched until the first unlock after a reboot.
+        if (!userManager.isUserUnlocked) {
+            showNotice(R.string.available_after_unlock)
+            return
+        }
+
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private fun showNotice(@StringRes messageRes: Int) {
+        val keyboard = keyboardView ?: return
+        keyboardNotice?.show(messageRes, keyboard.currentPalette)
     }
 
     private fun applySessionSettings() {
@@ -333,7 +368,7 @@ class IeumgeulImeService : InputMethodService(),
         mode = modeState,
         settings = appSettings,
         landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
-        macroSlots = { macroStore.slots(it) },
+        macroSlots = { if (userManager.isUserUnlocked) macroStore.slots(it) else  MacroDefaults.forKind(it) },
     )
 
     private fun resolveEnterActionLabel(editorInfo: EditorInfo?): String? {
