@@ -38,8 +38,7 @@ internal class CompositionSession(
     fun tapVowelElement(element: VowelElement) =
         applyComposition(engine.tapVowelElement(element))
 
-    fun tapIeuKey(timestampMs: Long) =
-        applyComposition(engine.tapIeuKey(timestampMs))
+    fun tapIeuKey() = applyComposition(engine.tapIeuKey())
 
     fun tapVowel(jamo: Char) =
         applyComposition(engine.tapVowel(jamo))
@@ -141,8 +140,7 @@ internal class CompositionSession(
     override fun onPreviewVowelElement(element: VowelElement): String =
         engine.previewTapVowelElement(element)
 
-    override fun onPreviewIeuTap(timestampMs: Long): String =
-        engine.previewTapIeuKey(timestampMs)
+    override fun onPreviewIeuTap(): String = engine.previewTapIeuKey()
 
     override fun onPreviewDirectVowel(jamo: Char): String =
         engine.previewTapVowel(jamo)

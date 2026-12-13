@@ -13,10 +13,6 @@ internal class KeyboardModeState(
     private val onStateChanged: () -> Unit,
 ) : KeyboardModeListener {
 
-    companion object {
-        private const val SHIFT_DOUBLE_TAP_TIMEOUT_MS = 500L
-    }
-
     var activeMode: KeyboardMode = KeyboardMode.HANGUL
         private set
     var shiftState: ShiftState = ShiftState.OFF
@@ -26,7 +22,6 @@ internal class KeyboardModeState(
     var activeMacroPanel: MacroPanelKind? = null
         private set
 
-    private var lastShiftTapAtMs: Long? = null
     private var modeBeforeInputOverride: KeyboardMode? = null
 
     override fun onModeSwitchTap() {
@@ -42,7 +37,7 @@ internal class KeyboardModeState(
         switchToMode(targetMode)
     }
 
-    override fun onShiftTap(timestampMs: Long) {
+    override fun onShiftTap() {
         if (activeMode == KeyboardMode.NUMBER || activeMode == KeyboardMode.SYMBOL_1 || activeMode == KeyboardMode.SYMBOL_2) {
             activeMode = KeyboardMode.NUMBER
             numberQwertySecondPage = !numberQwertySecondPage
@@ -54,30 +49,15 @@ internal class KeyboardModeState(
         if (activeMode == KeyboardMode.ENGLISH_UPPER) {
             activeMode = KeyboardMode.ENGLISH_LOWER
             shiftState = ShiftState.OFF
-            lastShiftTapAtMs = null
 
             onStateChanged()
             return
         }
 
-        when (shiftState) {
-            ShiftState.OFF -> {
-                shiftState = ShiftState.ONE_SHOT
-                lastShiftTapAtMs = timestampMs
-            }
-            ShiftState.ONE_SHOT -> {
-                val prevTapAtMs = lastShiftTapAtMs
-                shiftState = if (prevTapAtMs != null && timestampMs - prevTapAtMs in 0..SHIFT_DOUBLE_TAP_TIMEOUT_MS) {
-                    ShiftState.CAPS_LOCK
-                } else {
-                    ShiftState.OFF
-                }
-                lastShiftTapAtMs = null
-            }
-            ShiftState.CAPS_LOCK -> {
-                shiftState = ShiftState.OFF
-                lastShiftTapAtMs = null
-            }
+        shiftState = when (shiftState) {
+            ShiftState.OFF -> ShiftState.ONE_SHOT
+            ShiftState.ONE_SHOT -> ShiftState.CAPS_LOCK
+            ShiftState.CAPS_LOCK -> ShiftState.OFF
         }
 
         onStateChanged()
@@ -105,7 +85,6 @@ internal class KeyboardModeState(
 
         activeMode = nextMode
         shiftState = ShiftState.OFF
-        lastShiftTapAtMs = null
         numberQwertySecondPage = false
 
         if (nextMode != KeyboardMode.MACRO_PANEL) {
@@ -160,7 +139,6 @@ internal class KeyboardModeState(
                 activeMode = forced
                 activeMacroPanel = null
                 shiftState = ShiftState.OFF
-                lastShiftTapAtMs = null
                 numberQwertySecondPage = false
             }
         } else {
@@ -170,7 +148,6 @@ internal class KeyboardModeState(
                 activeMode = restore
                 activeMacroPanel = null
                 shiftState = ShiftState.OFF
-                lastShiftTapAtMs = null
                 numberQwertySecondPage = false
             }
         }

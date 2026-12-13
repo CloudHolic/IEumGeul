@@ -2,29 +2,24 @@ package dev.cloudholic.ieumgeul.hangul
 
 /**
  * Pure composition orchestrator for consonant-flick Hangul input, delegating to
- * [SyllableComposer], [ConsonantStrokeResolver], [IeuKeySequencer], and
- * [DubeolsikStrokes].
+ * [SyllableComposer], [ConsonantStrokeResolver], and [DubeolsikStrokes].
  */
 class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) {
 
     companion object {
         /** Window within which a repeated consonant tap forms its tense counterpart. */
-        const val DOUBLE_TAP_TIMEOUT_MS = 500L
+        const val DOUBLE_TAP_TIMEOUT_MS = 2000L
     }
 
     private val composer = SyllableComposer()
     private val consonantStrokes = ConsonantStrokeResolver()
-    private val ieuSequencer = IeuKeySequencer()
 
     val isComposing: Boolean get() = composer.isComposing
     val composingText: String get() = composer.render()
 
     /** Consonant key tap; [timestampMs] drives the tense double-tap window. */
-    fun tapConsonant(jamo: Char, timestampMs: Long): CompositionResult {
-        val result = consonantStrokes.tap(composer, jamo, timestampMs)
-        ieuSequencer.deactivateCycle()
-        return result
-    }
+    fun tapConsonant(jamo: Char, timestampMs: Long): CompositionResult =
+        consonantStrokes.tap(composer, jamo, timestampMs)
 
     /** Consonant key flick, released as described by [release]. */
     fun flickConsonant(
@@ -50,11 +45,11 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
         return CompositionResult(commitText, composer.render())
     }
 
-    /** Tap of the "ㅣㅡ" key: cycles ㅣ → ㅡ → ㅢ → ㅣ → … within the double-tap window. */
-    fun tapIeuKey(timestampMs: Long): CompositionResult {
-        val result = ieuSequencer.tap(composer, timestampMs)
-        consonantStrokes.clearWindow()
-        return result
+    /** Press of the "ㅣㅡ" key: cycles ㅣ → ㅡ → ㅢ → ㅣ → …, however the vowel was entered. */
+    fun tapIeuKey(): CompositionResult {
+        val commitText = composer.inputIeuKey()
+        clearTransientWindows()
+        return CompositionResult(commitText, composer.render())
     }
 
     /** Direct vowel input (vowel-only panel keys, "ㅣㅡ" diagonal fix). */
@@ -124,8 +119,8 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
         previewOutcome { tapVowelElement(element) }
 
     /** Non-mutating preview of [tapIeuKey]. */
-    fun previewTapIeuKey(timestampMs: Long): String =
-        previewOutcome { tapIeuKey(timestampMs) }
+    fun previewTapIeuKey(): String =
+        previewOutcome { tapIeuKey() }
 
     /** Non-mutating preview of [tapVowel]. */
     fun previewTapVowel(jamo: Char): String =
@@ -142,7 +137,6 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
     private inline fun previewOutcome(block: () -> CompositionResult): String {
         val composerState = composer.snapshot()
         val strokeState = consonantStrokes.snapshot()
-        val sequencerState = ieuSequencer.snapshot()
 
         return try {
             val result = block()
@@ -150,12 +144,10 @@ class HangulEngine(var settings: HangulEngineSettings = HangulEngineSettings()) 
         } finally {
             composer.restore(composerState)
             consonantStrokes.restore(strokeState)
-            ieuSequencer.restore(sequencerState)
         }
     }
 
     private fun clearTransientWindows() {
         consonantStrokes.clearWindow()
-        ieuSequencer.clearWindow()
     }
 }

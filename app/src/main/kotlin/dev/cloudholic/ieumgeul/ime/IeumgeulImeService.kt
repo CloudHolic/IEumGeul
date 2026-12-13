@@ -1,6 +1,7 @@
 package dev.cloudholic.ieumgeul.ime
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.os.UserManager
@@ -65,6 +66,13 @@ class IeumgeulImeService : InputMethodService(),
     private var quickMenuOverlay: QuickMenuOverlay? = null
     private var keyboardNotice: KeyboardNotice? = null
 
+    private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        appSettings = settingsRepository.snapshot()
+        applySessionSettings()
+        applyKeyboardSettings()
+        syncKeyboardViewState()
+    }
+
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreate() {
@@ -72,6 +80,13 @@ class IeumgeulImeService : InputMethodService(),
 
         appSettings = settingsRepository.snapshot()
         applySessionSettings()
+        settingsRepository.registerChangeListener(settingsListener)
+    }
+
+    override fun onDestroy() {
+        settingsRepository.unregisterChangeListener(settingsListener)
+
+        super.onDestroy()
     }
 
     override fun onCreateInputView(): View {
@@ -193,8 +208,7 @@ class IeumgeulImeService : InputMethodService(),
     override fun onVowelElementTap(element: VowelElement) =
         compositionSession.tapVowelElement(element)
 
-    override fun onIeuTap(timestampMs: Long) =
-        compositionSession.tapIeuKey(timestampMs)
+    override fun onIeuTap() = compositionSession.tapIeuKey()
 
     override fun onDirectVowelTap(jamo: Char) {
         compositionSession.tapVowel(jamo)

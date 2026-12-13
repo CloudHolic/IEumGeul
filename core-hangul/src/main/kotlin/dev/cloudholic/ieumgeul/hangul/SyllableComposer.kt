@@ -89,6 +89,19 @@ internal class SyllableComposer {
         return commitText.toString()
     }
 
+    /** "ㅣㅡ" key press: cycles an open ㅣ → ㅡ → ㅢ → ㅣ, and adds ㅣ to anything else. Returns the text to commit. */
+    fun inputIeuKey(): String {
+        val openVowel = if (trail == null) (medial as? Medial.Vowel)?.jamo else null
+        val next = when (openVowel) {
+            'ㅣ' -> 'ㅡ'
+            'ㅡ' -> 'ㅢ'
+            'ㅢ' -> 'ㅣ'
+            else -> return inputElement(VowelElement.I)
+        }
+        setVowel(next)
+        return ""
+    }
+
     /** Combines [element] into the current medial when the trail is open and a combination exists. */
     fun applyElementIfOpen(element: VowelElement): Boolean {
         val next = applyElement(medial, element)

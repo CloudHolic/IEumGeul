@@ -34,9 +34,7 @@ internal object StrokeActionDispatcher {
             }
             KeyAction.HangulIeuVowel -> {
                 when (direction) {
-                    null -> listeners.typing.onIeuTap(eventTimeMs)
-                    GestureDirection.UP, GestureDirection.DOWN ->
-                        listeners.typing.onVowelElementTap(VowelElement.I)
+                    null, GestureDirection.UP, GestureDirection.DOWN -> listeners.typing.onIeuTap()
                     GestureDirection.LEFT, GestureDirection.RIGHT ->
                         listeners.typing.onVowelElementTap(VowelElement.EU)
                     GestureDirection.UP_LEFT, GestureDirection.UP_RIGHT,
@@ -108,7 +106,7 @@ internal object StrokeActionDispatcher {
             }
             is KeyAction.QwertyShift -> {
                 if (direction == null) {
-                    listeners.mode.onShiftTap(eventTimeMs)
+                    listeners.mode.onShiftTap()
                 }
             }
             is KeyAction.QwertyModeSwitch -> {

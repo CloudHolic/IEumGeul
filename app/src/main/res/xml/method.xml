@@ -6,6 +6,7 @@
         android:label="@string/subtype_label_generic"
         android:imeSubtypeLocale="ko_KR"
         android:languageTag="ko-KR"
-        android:imeSubtypeMode="keyboard" />
+        android:imeSubtypeMode="keyboard"
+        android:overridesImplicitlyEnabledSubtype="true" />
 
 </input-method>

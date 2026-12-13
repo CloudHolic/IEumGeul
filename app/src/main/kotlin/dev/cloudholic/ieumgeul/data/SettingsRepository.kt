@@ -88,6 +88,14 @@ internal class SettingsRepository(context: Context) {
         ),
     )
 
+    /** Notifies [listener] on the main thread of every changed setting; callers must keep a strong reference to it. */
+    fun registerChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+
+    fun unregisterChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+
+
     /** Persists the full snapshot. */
     fun save(settings: AppSettings) {
         prefs.edit {

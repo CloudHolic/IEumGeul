@@ -71,6 +71,41 @@ internal class SpecialKeycapRenderer(context: Context) {
         labelPaint.isFakeBoldText = false
     }
 
+    /** Draws [tokens] (up, left, right, down) at the side of the key each one is flicked toward. */
+    fun drawModeCross(
+        canvas: Canvas,
+        rect: RectF,
+        tokens: Array<String>,
+        activeIndex: Int,
+        textSizePx: Float,
+        palette: KeyboardPalette,
+    ) {
+        labelPaint.textSize = textSizePx
+        val centerBaseline = rect.centerY() - (labelPaint.ascent() + labelPaint.descent()) * 0.5f
+        val offsetX = rect.width() * 0.27f
+        val offsetY = rect.height() * 0.27f
+
+        for (i in tokens.indices) {
+            val active = i == activeIndex
+            labelPaint.isFakeBoldText = active
+            labelPaint.color = if (active) palette.accentHighlight else palette.keySubText
+
+            val x = when (i) {
+                1 -> rect.centerX() - offsetX
+                2 -> rect.centerX() + offsetX
+                else -> rect.centerX()
+            }
+            val baseline = when (i) {
+                0 -> centerBaseline - offsetY
+                3 -> centerBaseline + offsetY
+                else -> centerBaseline
+            }
+            canvas.drawText(tokens[i], x, baseline, labelPaint)
+        }
+
+        labelPaint.isFakeBoldText = false
+    }
+
     fun drawThreeCharBundle(
         canvas: Canvas,
         rect: RectF,

@@ -124,15 +124,13 @@ internal class KeyboardRenderer(context: Context) {
 
         when (val action = spec.action) {
             KeyAction.ModeSwitch -> {
-                specialKeycaps.drawAccentedTokenRow(
+                specialKeycaps.drawModeCross(
                     canvas = canvas,
                     rect = cell.drawRect,
                     tokens = MODE_TOKENS,
                     activeIndex = activeModeIndex,
-                    textSizePx = compactTextSizePx,
-                    accentColor = palette.accentHighlight,
-                    inactiveColor = palette.keySubText,
-                    gapRatio = 0.35f,
+                    textSizePx = utilityTextSizePx,
+                    palette = palette,
                 )
                 return
             }

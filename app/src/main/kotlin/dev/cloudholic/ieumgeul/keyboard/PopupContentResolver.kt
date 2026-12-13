@@ -46,7 +46,7 @@ internal object PopupContentResolver {
                     ),
                 )
             } else {
-                singleOrNull(preview.onPreviewIeuTap(strokeDownTimeMs))
+                singleOrNull(preview.onPreviewIeuTap())
             }
             KeyAction.HangulCheonjiinCompound -> if (showGuide) {
                 PopupContent.GuideGrid(
@@ -154,7 +154,7 @@ internal object PopupContentResolver {
             val text = when (direction) {
                 GestureDirection.UP,
                 GestureDirection.DOWN,
-                    -> preview.onPreviewVowelElement(VowelElement.I)
+                    -> preview.onPreviewIeuTap()
                 GestureDirection.LEFT,
                 GestureDirection.RIGHT,
                     -> preview.onPreviewVowelElement(VowelElement.EU)

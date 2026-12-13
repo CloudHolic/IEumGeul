@@ -11,7 +11,7 @@ interface HangulTypingListener {
     fun onConsonantTap(jamo: Char, timestampMs: Long)
     fun onConsonantFlick(jamo: Char, direction: GestureDirection, release: FlickRelease)
     fun onVowelElementTap(element: VowelElement)
-    fun onIeuTap(timestampMs: Long)
+    fun onIeuTap()
     fun onDirectVowelTap(jamo: Char)
     fun onDubeolsikConsonantTap(jamo: Char)
     fun onDubeolsikVowelTap(jamo: Char)
@@ -32,7 +32,7 @@ interface KeyboardModeListener {
     fun onModeSwitchTap()
     fun onModeSwitchFlick(direction: GestureDirection)
     fun onSelectMode(targetMode: KeyboardMode)
-    fun onShiftTap(timestampMs: Long)
+    fun onShiftTap()
     fun onEnglishCaseToggle()
     fun onReturnToBaseTap()
 }
@@ -64,7 +64,7 @@ interface PreviewTextResolver {
         release: FlickRelease,
     ): String
     fun onPreviewVowelElement(element: VowelElement): String
-    fun onPreviewIeuTap(timestampMs: Long): String
+    fun onPreviewIeuTap(): String
     fun onPreviewDirectVowel(jamo: Char): String
     fun onPreviewDubeolsikConsonant(jamo: Char): String
     fun onPreviewDubeolsikVowel(jamo: Char): String
