@@ -24,7 +24,7 @@ sealed interface PopupContent {
     }
 }
 
-/** Purely visual floating preview and directional guide window. */
+/** Purely visual preview and directional guide window. */
 class KeyPreviewPopup(context: Context) {
 
     private val singleMinWidthPx =
@@ -50,7 +50,6 @@ class KeyPreviewPopup(context: Context) {
 
     fun show(
         anchorView: View,
-        anchorKeyRect: RectF,
         content: PopupContent,
         palette: KeyboardPalette,
     ) {
@@ -75,14 +74,10 @@ class KeyPreviewPopup(context: Context) {
         }
 
         anchorView.getLocationInWindow(windowLocation)
-        val windowLeft = windowLocation[0]
-        val windowTop = windowLocation[1]
 
-        val rawX = windowLeft + (anchorKeyRect.centerX() - popupWidth * 0.5f).toInt()
-        val minX = windowLeft + edgeMarginPx
-        val maxX = (windowLeft + anchorView.width - popupWidth - edgeMarginPx).coerceAtLeast(minX)
-        val x = rawX.coerceIn(minX, maxX)
-        val y = (windowTop + anchorKeyRect.top.toInt() - popupHeight - verticalGapPx).coerceAtLeast(0)
+        val x = windowLocation[0] + (anchorView.width - popupWidth) / 2
+        // Negative inside the IME window, which is only as tall as the keyboard.
+        val y = windowLocation[1] - popupHeight - verticalGapPx
 
         cardView.bind(content, palette)
         if (popupWindow.isShowing) {

@@ -6,6 +6,7 @@
     <dimen name="keyboard_utility_row_height">66dp</dimen>
     <dimen name="key_inset">3dp</dimen>
     <dimen name="key_corner_radius">8dp</dimen>
+    <dimen name="key_edge_depth">3dp</dimen>
     <dimen name="key_main_text_size">26sp</dimen>
     <dimen name="key_utility_text_size">16sp</dimen>
     <dimen name="key_compact_text_size">13sp</dimen>

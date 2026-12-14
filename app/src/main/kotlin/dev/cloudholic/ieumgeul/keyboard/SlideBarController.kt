@@ -39,7 +39,6 @@ internal class SlideBarController(
         if (index >= 0 && showPreview) {
             previewPopup.show(
                 host,
-                grid.utilityCells[index + 1].drawRect,
                 PopupContent.Single(options[index]),
                 palette,
             )

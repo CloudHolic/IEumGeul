@@ -23,7 +23,6 @@ internal class KeyboardRenderer(context: Context) {
     private val iconContext = context.applicationContext
 
     private val keyInsetPx = context.resources.getDimension(R.dimen.key_inset)
-    private val keyCornerRadiusPx = context.resources.getDimension(R.dimen.key_corner_radius)
     private val mainTextSizePx = context.resources.getDimension(R.dimen.key_main_text_size)
     private val utilityTextSizePx = context.resources.getDimension(R.dimen.key_utility_text_size)
     private val compactTextSizePx = context.resources.getDimension(R.dimen.key_compact_text_size)
@@ -32,10 +31,8 @@ internal class KeyboardRenderer(context: Context) {
     private val iconSizePx = context.resources.getDimension(R.dimen.key_icon_size)
     private val subIconSizePx = context.resources.getDimension(R.dimen.key_sub_icon_size)
     private val iconCache = mutableMapOf<Int, Drawable>()
-
+    private val keycapBackground = KeycapBackgroundRenderer(context)
     private val specialKeycaps = SpecialKeycapRenderer(context)
-
-    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT
@@ -101,8 +98,8 @@ internal class KeyboardRenderer(context: Context) {
         val isPressed = cell === startCell || cell === targetHighlightCell
 
         if (slideBarOption != null) {
-            bgPaint.color = if (slideBarHovered) palette.charKeyPressedBackground else palette.charKeyBackground
-            canvas.drawRoundRect(cell.drawRect, keyCornerRadiusPx, keyCornerRadiusPx, bgPaint)
+            val color = if (slideBarHovered) palette.charKeyPressedBackground else palette.charKeyBackground
+            keycapBackground.draw(canvas, cell.drawRect, color, palette.keyEdge, slideBarHovered)
 
             labelPaint.color = palette.keyText
             labelPaint.isFakeBoldText = false
@@ -112,7 +109,7 @@ internal class KeyboardRenderer(context: Context) {
             return
         }
 
-        bgPaint.color = when {
+        val keyColor = when {
             isAccentEnter ->
                 if (isPressed) palette.accentKeyPressedBackground else palette.accentKeyBackground
             spec.role == KeyRole.FUNCTION ->
@@ -120,7 +117,7 @@ internal class KeyboardRenderer(context: Context) {
             else ->
                 if (isPressed) palette.charKeyPressedBackground else palette.charKeyBackground
         }
-        canvas.drawRoundRect(cell.drawRect, keyCornerRadiusPx, keyCornerRadiusPx, bgPaint)
+        keycapBackground.draw(canvas, cell.drawRect, keyColor, palette.keyEdge, isPressed)
 
         when (val action = spec.action) {
             KeyAction.ModeSwitch -> {

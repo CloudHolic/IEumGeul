@@ -8,7 +8,6 @@ import android.view.View
 import android.view.WindowInsets
 import dev.cloudholic.ieumgeul.model.FlickSensitivity
 import dev.cloudholic.ieumgeul.model.HangulLayouts
-import dev.cloudholic.ieumgeul.model.KeyAction
 import dev.cloudholic.ieumgeul.model.KeyboardLayout
 import dev.cloudholic.ieumgeul.model.KeyboardMode
 import dev.cloudholic.ieumgeul.model.KeyboardOffset
@@ -226,7 +225,6 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
         }
 
         val direction = tracker.lockedDirection
-        var anchorRect = origin.drawRect
         val content: PopupContent? = if (direction == null) {
             PopupContentResolver.resolvePress(
                 action = origin.spec.action,
@@ -238,10 +236,6 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
                 preview = preview,
             )
         } else {
-            if (origin.spec.action is KeyAction.Consonant) {
-                anchorRect = (tracker.targetHighlightCell ?: origin).drawRect
-            }
-
             val release = StrokeActionDispatcher.resolveFlickRelease(
                 tracker.targetHighlightCell,
                 tracker.leftStartKey,
@@ -257,7 +251,7 @@ class KeyboardView(context: Context) : View(context), KeyStrokeTracker.Visuals {
         if (content == null) {
             previewPopup.dismiss()
         } else {
-            previewPopup.show(this, anchorRect, content, palette)
+            previewPopup.show(this, content, palette)
         }
     }
 }

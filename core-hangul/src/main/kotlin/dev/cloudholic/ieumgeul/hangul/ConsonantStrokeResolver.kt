@@ -108,6 +108,10 @@ internal class ConsonantStrokeResolver {
                     composer.setVowel(base)
                 }
             }
+            !suppressCompound && HangulConstants.SINGLE_OF[composer.trail] == jamo -> {
+                composer.beginLiaison(commitText)
+                composer.setVowel(base)
+            }
             else -> {
                 commitText.append(composer.render())
                 composer.startFresh(jamo, base)
