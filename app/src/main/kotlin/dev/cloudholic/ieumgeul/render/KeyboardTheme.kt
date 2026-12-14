@@ -39,16 +39,16 @@ object KeyboardTheme {
 
     private fun resolveDynamic(context: Context, isNight: Boolean): KeyboardPalette = if (isNight) {
         KeyboardPalette(
-            keyboardBackground = context.getColor(android.R.color.system_neutral1_900),
-            charKeyBackground = context.getColor(android.R.color.system_neutral1_700),
-            charKeyPressedBackground = context.getColor(android.R.color.system_neutral1_600),
-            functionKeyBackground = context.getColor(android.R.color.system_neutral2_800),
+            keyboardBackground = context.getColor(android.R.color.system_neutral1_1000),
+            charKeyBackground = context.getColor(android.R.color.system_neutral1_600),
+            charKeyPressedBackground = context.getColor(android.R.color.system_neutral1_500),
+            functionKeyBackground = context.getColor(android.R.color.system_neutral2_900),
             functionKeyPressedBackground = context.getColor(android.R.color.system_neutral2_700),
             accentKeyBackground = context.getColor(android.R.color.system_accent1_200),
             accentKeyPressedBackground = context.getColor(android.R.color.system_accent1_300),
             keyEdge = context.getColor(android.R.color.system_neutral1_1000),
             keyText = context.getColor(android.R.color.system_neutral1_50),
-            keySubText = context.getColor(android.R.color.system_neutral2_300),
+            keySubText = context.getColor(android.R.color.system_neutral2_200),
             accentKeyText = context.getColor(android.R.color.system_accent1_900),
             accentHighlight = context.getColor(android.R.color.system_accent1_200),
         )
