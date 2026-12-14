@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72" role="img" aria-label="이음글">
+  <defs>
+    <linearGradient id="background" gradientUnits="userSpaceOnUse" x1="18" y1="14" x2="90" y2="94">
+      <stop offset="0" stop-color="#38404E"/>
+      <stop offset="1" stop-color="#181C24"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="url(#background)"/>
+  <rect x="26" y="26" width="56" height="56" rx="12" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35,41 H50 V64" stroke="#FFFFFF" stroke-width="6.5"/>
+    <path d="M63,36 V72" stroke="#FFFFFF" stroke-width="6.5"/>
+    <path d="M55,53 H75 M70,47.5 L75.5,53 L70,58.5" stroke="#7FD8BE" stroke-width="6"/>
+  </g>
+</svg>

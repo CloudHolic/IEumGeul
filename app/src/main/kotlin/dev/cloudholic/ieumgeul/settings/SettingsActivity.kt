@@ -279,6 +279,13 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle(R.string.settings_item_version)
             .setMessage(getString(R.string.privacy_message, appVersion()))
             .setPositiveButton(android.R.string.ok, null)
+            .setNeutralButton(R.string.privacy_policy) { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, getString(R.string.privacy_policy_url).toUri()))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.privacy_no_browser, Toast.LENGTH_SHORT).show()
+                }
+            }
             .show()
     }
 }
