@@ -50,8 +50,14 @@ internal class ConsonantStrokeResolver {
                 val currentTrail = checkNotNull(composer.trail)
                 val compound = HangulConstants.COMPOUND_TRAIL_OF[currentTrail to jamo]
                 val doubled = HangulConstants.DOUBLE_OF[jamo]
+                val split = HangulConstants.TRAIL_SPLIT_OF[currentTrail]
+
                 when {
                     compound != null -> composer.setTrail(compound)
+                    doubleTap && split?.second == jamo && doubled != null -> {
+                        commitText.append(HangulConstants.composeSyllable(currentLead, currentMedial.jamo, split.first))
+                        composer.restartWith(doubled)
+                    }
                     doubleTap && currentTrail == jamo && doubled != null -> {
                         if (HangulConstants.trailIndex.containsKey(doubled)) {
                             composer.setTrail(doubled)

@@ -195,7 +195,13 @@ internal class KeyStrokeTracker(
             val dx = x - downX
             val dy = y - downY
             lockedDirection = when (origin.spec.action) {
-                is KeyAction.Consonant, KeyAction.HangulIeuVowel, is KeyAction.NineWayFlick ->
+                is KeyAction.Consonant->
+                    if (diagonalFlickEnabled) {
+                        TouchGestureClassifier.classifyEightWay(dx, dy, flickThresholdPx)
+                    } else {
+                        TouchGestureClassifier.classifyFourWay(dx, dy, flickThresholdPx)
+                    }
+                KeyAction.HangulIeuVowel, is KeyAction.NineWayFlick ->
                     TouchGestureClassifier.classifyEightWay(dx, dy, flickThresholdPx)
                 is KeyAction.QwertyHangulConsonant, is KeyAction.QwertyHangulVowel, is KeyAction.QwertyEnglishKey ->
                     if (qwertyFlickEnabled) {
@@ -215,11 +221,7 @@ internal class KeyStrokeTracker(
             if (locked != null) {
                 handler.removeCallbacks(keyRepeatRunnable)
                 handler.removeCallbacks(longPressRunnable)
-
-                val canceledDiagonal = origin.spec.action is KeyAction.Consonant && locked.isDiagonal && !diagonalFlickEnabled
-                if (!canceledDiagonal) {
-                    listeners?.feedback?.onFlickEngaged()
-                }
+                listeners?.feedback?.onFlickEngaged()
             }
         }
 
